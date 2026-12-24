@@ -1,22 +1,15 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Outfit } from "next/font/google";
+import { Plus_Jakarta_Sans } from "next/font/google";
 import { AppShell } from "@/components/AppShell";
 import { GymStoreProvider } from "@/components/GymStoreProvider";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import "./globals.css";
 
-const inter = Inter({
+const plusJakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: ["400", "500", "600", "700", "800"],
   display: "swap",
-  variable: "--font-inter",
-});
-
-const outfit = Outfit({
-  subsets: ["latin"],
-  weight: ["500", "600", "700"],
-  display: "swap",
-  variable: "--font-outfit",
+  variable: "--font-jakarta",
 });
 
 export const metadata: Metadata = {
@@ -34,15 +27,24 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#1E3A8A",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#DEDCDC" },
+    { media: "(prefers-color-scheme: dark)", color: "#191D23" },
+  ],
 };
 
 const THEME_INIT_SCRIPT = `
 (function() {
   try {
     var saved = localStorage.getItem('zeus_fitness_theme_v1');
-    if (saved === 'dark') document.documentElement.classList.add('dark');
-    else document.documentElement.classList.remove('dark');
+    var root = document.documentElement;
+    if (saved === 'dark') {
+      root.classList.add('dark');
+      root.setAttribute('data-theme', 'dark');
+    } else {
+      root.classList.remove('dark');
+      root.setAttribute('data-theme', 'light');
+    }
   } catch (e) {}
 })();
 `;
@@ -56,7 +58,7 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${inter.variable} ${outfit.variable}`}
+      className={plusJakarta.variable}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />

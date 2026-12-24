@@ -63,6 +63,36 @@ export function formatUtcMsToIso(utcMs: number): string {
   return `${y}-${m}-${d}`;
 }
 
+const MONTH_SHORT = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+] as const;
+
+/**
+ * Formats an ISO YYYY-MM-DD date for human-readable UI display (e.g. "22 Dec" or "22 Dec 2026").
+ * Falls back to the raw string if empty or invalid.
+ */
+export function formatDisplayDate(
+  isoDate: string,
+  options: { includeYear?: boolean } = {}
+): string {
+  if (!isoDate || !ISO_DATE_RE.test(isoDate)) return isoDate || "—";
+  const [y, m, d] = isoDate.split("-").map(Number);
+  const monthLabel = MONTH_SHORT[m - 1];
+  if (!monthLabel) return isoDate;
+  return options.includeYear ? `${d} ${monthLabel} ${y}` : `${d} ${monthLabel}`;
+}
+
 /**
  * Adds calendar months safely, clamping month-end days
  * (e.g. 2026-01-31 + 1 month -> 2026-02-28).

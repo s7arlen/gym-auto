@@ -6,6 +6,7 @@ import {
   buildWhatsAppLink,
   computeRenewalExpiry,
   filterMembersForReminder,
+  formatDisplayDate,
   getDaysLeft,
   normalizeIndianPhone,
 } from "@/lib/membership";
@@ -188,5 +189,13 @@ describe("membership business rules", () => {
     expect(report.collectedAmount).toBe(1200);
     expect(report.pendingAmount).toBe(3000);
     expect(report.text).toContain("Expired Pending");
+  });
+
+  it("formats ISO dates cleanly for UI display", () => {
+    expect(formatDisplayDate("2026-12-22")).toBe("22 Dec");
+    expect(formatDisplayDate("2026-01-05", { includeYear: true })).toBe(
+      "5 Jan 2026"
+    );
+    expect(formatDisplayDate("")).toBe("—");
   });
 });

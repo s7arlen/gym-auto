@@ -6,7 +6,6 @@ import {
   RefreshCw,
   RotateCcw,
   Server,
-  Sliders,
   SunMoon,
   Webhook,
 } from "lucide-react";
@@ -48,60 +47,56 @@ export default function SettingsPage() {
     setChecking(false);
     showNotice(
       ok
-        ? "Server .env.local N8N_WEBHOOK_BASE_URL is configured."
-        : "N8N_WEBHOOK_BASE_URL is not set on server yet (using Demo Mode)."
+        ? "n8n server connection is configured."
+        : "n8n server URL is not configured yet (using local storage)."
     );
   };
 
   return (
-    <div className="space-y-5 px-4 pt-4 lg:px-6 lg:pt-6">
+    <div className="space-y-5 px-4 pt-5 lg:px-6 lg:pt-6">
       <div>
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EFF6FF] px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#1E3A8A] dark:bg-blue-500/20 dark:text-sky-300">
-          <Sliders className="h-3 w-3" />
-          App & n8n Config
-        </span>
-        <h1 className="mt-1.5 text-xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-2xl">
-          Zeus Fitness Settings
+        <h1 className="text-2xl font-bold tracking-[-0.03em] text-[var(--color-text-primary)] sm:text-3xl">
+          Settings
         </h1>
-        <p className="text-xs text-slate-500 dark:text-slate-400">
-          Manage theme, reminder cadence, default plan fees, and n8n webhook mode.
+        <p className="mt-1 text-sm text-[var(--color-text-secondary)]">
+          Theme, plan pricing, reminder timing, and automation sync.
         </p>
       </div>
 
       {notice && (
-        <div className="flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-bold text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300">
+        <div className="flex items-center gap-2 rounded-[20px] ms-glass-strong border border-[#2D8A56]/35 bg-[#2D8A56]/12 px-4 py-3 text-xs font-semibold text-[#2D8A56] dark:text-[#6ee7a8]">
           <CheckCircle2 className="h-4 w-4 shrink-0" />
           {notice}
         </div>
       )}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <section className="rounded-3xl border border-slate-200/90 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-[#111827]">
-          <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
-            <SunMoon className="h-4 w-4 text-[#2563EB]" />
-            Appearance & Operator Role
+        <section className="rounded-[28px] ms-glass-strong p-6">
+          <h2 className="flex items-center gap-2 text-sm font-bold text-[var(--color-text-primary)]">
+            <SunMoon className="h-4 w-4 text-[var(--color-accent)]" />
+            Appearance & Access View
           </h2>
 
-          <div className="mt-4 flex items-center justify-between rounded-2xl border border-slate-100 bg-slate-50/80 p-3.5 dark:border-slate-800 dark:bg-slate-900/60">
+          <div className="mt-4 flex items-center justify-between rounded-[16px] border border-[var(--color-border)]/70 bg-[var(--field-bg)] p-3.5">
             <div>
-              <div className="text-xs font-bold text-slate-900 dark:text-white">
-                Color Theme
+              <div className="text-xs font-semibold text-[var(--color-text-primary)]">
+                Theme
               </div>
-              <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                Light mode default with dark mode option
+              <div className="text-[11px] text-[var(--color-text-secondary)]">
+                Switch between light and dark mode
               </div>
             </div>
             <ThemeToggle />
           </div>
 
-          <div className="mt-3">
-            <div className="mb-1.5 text-xs font-bold text-slate-700 dark:text-slate-300">
-              Active Workspace Role
+          <div className="mt-4">
+            <div className="mb-1.5 text-xs font-semibold text-[var(--color-text-secondary)]">
+              Active View
             </div>
             <div className="grid grid-cols-2 gap-2">
               {(
                 [
-                  { id: "owner", label: "Owner (Full Report)" },
+                  { id: "owner", label: "Owner (With Summary)" },
                   { id: "front_desk", label: "Front Desk" },
                 ] as const
               ).map((r) => (
@@ -109,10 +104,10 @@ export default function SettingsPage() {
                   key={r.id}
                   type="button"
                   onClick={() => updateSettings({ role: r.id })}
-                  className={`rounded-full px-3 py-2.5 text-xs font-bold transition ${
+                  className={`rounded-full px-3 py-2.5 text-xs font-semibold transition ${
                     settings.role === r.id
-                      ? "bg-[#1E3A8A] text-white dark:bg-blue-600"
-                      : "border border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+                      ? "bg-[var(--color-accent-strong)] text-[var(--on-strong)]"
+                      : "ms-btn-secondary"
                   }`}
                 >
                   {r.label}
@@ -122,28 +117,28 @@ export default function SettingsPage() {
           </div>
         </section>
 
-        <section className="rounded-3xl border border-slate-200/90 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-[#111827]">
-          <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-            Reminder Window & Default Plan Fees
+        <section className="rounded-[28px] ms-glass-strong p-6">
+          <h2 className="text-sm font-bold text-[var(--color-text-primary)]">
+            Reminders & Plan Pricing
           </h2>
 
           <div className="mt-4">
-            <div className="mb-1.5 text-xs font-bold text-slate-700 dark:text-slate-300">
-              Expiry Reminder Window
+            <div className="mb-1.5 text-xs font-semibold text-[var(--color-text-secondary)]">
+              Reminder Window
             </div>
             <div className="grid grid-cols-2 gap-2">
               {[
-                { days: 3, label: "3 Days (PDF Default)" },
-                { days: 7, label: "7 Days (Extended)" },
+                { days: 3, label: "3 Days Before" },
+                { days: 7, label: "7 Days Before" },
               ].map((opt) => (
                 <button
                   key={opt.days}
                   type="button"
                   onClick={() => updateSettings({ reminderWindowDays: opt.days })}
-                  className={`rounded-full px-3 py-2.5 text-xs font-bold transition ${
+                  className={`rounded-full px-3 py-2.5 text-xs font-semibold transition ${
                     settings.reminderWindowDays === opt.days
-                      ? "bg-[#1E3A8A] text-white dark:bg-blue-600"
-                      : "border border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+                      ? "bg-[var(--color-accent-strong)] text-[var(--on-strong)]"
+                      : "ms-btn-secondary"
                   }`}
                 >
                   {opt.label}
@@ -155,7 +150,7 @@ export default function SettingsPage() {
           <div className="mt-4 grid grid-cols-2 gap-2.5">
             {PLANS.map((plan) => (
               <div key={plan}>
-                <label className="mb-1 block text-[11px] font-bold text-slate-500 dark:text-slate-400">
+                <label className="mb-1 block text-[11px] font-semibold text-[var(--color-text-secondary)]">
                   {plan} (₹)
                 </label>
                 <input
@@ -170,46 +165,43 @@ export default function SettingsPage() {
                       },
                     })
                   }
-                  className="h-10 w-full rounded-full border border-slate-200 bg-slate-50 px-3.5 text-xs font-bold text-slate-900 outline-none focus:border-[#2563EB] dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                  className="ms-field h-10 w-full px-3.5 text-xs font-semibold"
                 />
               </div>
             ))}
           </div>
         </section>
 
-        <section className="rounded-3xl border border-slate-200/90 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-[#111827] lg:col-span-2">
+        <section className="rounded-[28px] ms-glass-strong p-6 lg:col-span-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
-                <Webhook className="h-4 w-4 text-[#2563EB]" />
-                Data Mode & n8n BFF Proxy (Phase 2)
+              <h2 className="flex items-center gap-2 text-sm font-bold text-[var(--color-text-primary)]">
+                <Webhook className="h-4 w-4 text-[var(--color-accent)]" />
+                Automation Sync (n8n)
               </h2>
-              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                Demo Mode stores test members in localStorage. Live Mode proxies
-                through Next.js <code className="font-mono">/api/gym/*</code> to{" "}
+              <p className="mt-0.5 text-xs text-[var(--color-text-secondary)]">
+                Use local sample data or connect to your n8n webhooks via{" "}
                 <code className="font-mono">N8N_WEBHOOK_BASE_URL</code>.
               </p>
             </div>
 
             <span
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${
+              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-semibold ${
                 n8nServerConfigured
-                  ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300"
-                  : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+                  ? "bg-[#2D8A56]/15 text-[#2D8A56] dark:text-[#6ee7a8]"
+                  : "bg-[var(--color-elevated)] text-[var(--color-text-secondary)]"
               }`}
             >
               <Server className="h-3.5 w-3.5" />
-              {n8nServerConfigured
-                ? "Server Env Configured"
-                : "Server Env Not Set"}
+              {n8nServerConfigured ? "n8n Configured" : "Local Storage"}
             </span>
           </div>
 
           <div className="mt-4 grid grid-cols-2 gap-2 sm:max-w-md">
             {(
               [
-                { id: "demo", label: "Demo Mode (Local)" },
-                { id: "live", label: "Live n8n Mode" },
+                { id: "demo", label: "Local Sample Data" },
+                { id: "live", label: "n8n Live Sync" },
               ] as const
             ).map((m) => (
               <button
@@ -219,14 +211,14 @@ export default function SettingsPage() {
                   updateSettings({ mode: m.id });
                   showNotice(
                     m.id === "demo"
-                      ? "Switched to Interactive Demo Mode."
-                      : "Switched to Live n8n Mode."
+                      ? "Switched to local sample data."
+                      : "Switched to n8n live sync."
                   );
                 }}
-                className={`rounded-full px-4 py-2.5 text-xs font-bold transition ${
+                className={`rounded-full px-4 py-2.5 text-xs font-semibold transition ${
                   settings.mode === m.id
-                    ? "bg-[#2563EB] text-white shadow-xs"
-                    : "border border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+                    ? "bg-[var(--color-accent-strong)] text-[var(--on-strong)]"
+                    : "ms-btn-secondary"
                 }`}
               >
                 {m.label}
@@ -244,7 +236,7 @@ export default function SettingsPage() {
               ] as const
             ).map((field) => (
               <div key={field.key}>
-                <label className="mb-1 block text-[11px] font-bold text-slate-500 dark:text-slate-400">
+                <label className="mb-1 block text-[11px] font-semibold text-[var(--color-text-secondary)]">
                   {field.label}
                 </label>
                 <input
@@ -258,35 +250,35 @@ export default function SettingsPage() {
                       },
                     })
                   }
-                  className="h-10 w-full rounded-full border border-slate-200 bg-slate-50 px-3.5 font-mono text-xs text-slate-900 outline-none focus:border-[#2563EB] dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                  className="ms-field h-10 w-full px-3.5 font-mono text-xs"
                 />
               </div>
             ))}
           </div>
 
-          <div className="mt-4 flex flex-wrap gap-2.5">
+          <div className="mt-5 flex flex-wrap gap-2.5">
             <button
               type="button"
               disabled={checking}
               onClick={handleCheckConnection}
-              className="inline-flex items-center gap-2 rounded-full bg-[#1E3A8A] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#1D4ED8] active:scale-95 dark:bg-blue-600"
+              className="ms-btn-primary inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold"
             >
               <RefreshCw
                 className={`h-3.5 w-3.5 ${checking ? "animate-spin" : ""}`}
               />
-              Check Server Config
+              Check Connection
             </button>
 
             <button
               type="button"
               onClick={() => {
                 resetDemoData();
-                showNotice("Demo data reset to 8 fresh test members.");
+                showNotice("Sample data reset.");
               }}
-              className="inline-flex items-center gap-2 rounded-full border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-bold text-rose-700 transition hover:bg-rose-100 active:scale-95 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300"
+              className="inline-flex items-center gap-2 rounded-full border border-[#C0392B]/30 bg-[#C0392B]/12 px-5 py-2.5 text-xs font-semibold text-[#C0392B] transition hover:bg-[#C0392B]/20 active:scale-95 dark:text-[#f28b82]"
             >
               <RotateCcw className="h-3.5 w-3.5" />
-              Reset Demo Data
+              Reset Sample Data
             </button>
           </div>
         </section>

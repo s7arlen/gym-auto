@@ -6,10 +6,38 @@ import { useTheme } from "@/components/ThemeProvider";
 export function ThemeToggle({
   variant = "pill",
 }: {
-  variant?: "pill" | "headerIcon";
+  variant?: "pill" | "headerIcon" | "ghost" | "banner";
 }) {
   const { theme, toggleTheme } = useTheme();
   const isDark = theme === "dark";
+
+  if (variant === "banner") {
+    return (
+      <button
+        type="button"
+        onClick={toggleTheme}
+        aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
+        title={isDark ? "Light mode" : "Dark mode"}
+        className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-[#191d23]/50 text-[#F4F2F3] backdrop-blur-md transition hover:bg-[#191d23]/70 active:scale-95"
+      >
+        {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+      </button>
+    );
+  }
+
+  if (variant === "ghost") {
+    return (
+      <button
+        type="button"
+        onClick={toggleTheme}
+        aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
+        title={isDark ? "Light mode" : "Dark mode"}
+        className="inline-flex h-9 w-9 items-center justify-center rounded-full text-[var(--color-text-secondary)] transition hover:bg-[var(--color-elevated)] hover:text-[var(--color-text-primary)] active:scale-95"
+      >
+        {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+      </button>
+    );
+  }
 
   if (variant === "headerIcon") {
     return (
@@ -18,14 +46,13 @@ export function ThemeToggle({
         onClick={toggleTheme}
         aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
         title={isDark ? "Light mode" : "Dark mode"}
-        className="flex h-8 items-center gap-1.5 rounded-full bg-white/15 px-2.5 text-xs font-semibold text-white ring-1 ring-white/25 backdrop-blur-sm transition hover:bg-white/25 active:scale-95"
+        className="ms-btn-secondary flex h-9 w-9 items-center justify-center active:scale-95"
       >
         {isDark ? (
-          <Sun className="h-3.5 w-3.5 text-sky-200" />
+          <Sun className="h-4 w-4 text-[var(--color-accent)]" />
         ) : (
-          <Moon className="h-3.5 w-3.5 text-sky-100" />
+          <Moon className="h-4 w-4 text-[var(--color-accent)]" />
         )}
-        <span className="text-[11px]">{isDark ? "Light" : "Dark"}</span>
       </button>
     );
   }
@@ -35,16 +62,16 @@ export function ThemeToggle({
       type="button"
       onClick={toggleTheme}
       aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
-      className="flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 active:scale-95 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+      className="ms-btn-secondary flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold active:scale-95"
     >
       {isDark ? (
         <>
-          <Sun className="h-3.5 w-3.5 text-sky-400" />
+          <Sun className="h-3.5 w-3.5 text-[var(--color-accent)]" />
           <span>Light</span>
         </>
       ) : (
         <>
-          <Moon className="h-3.5 w-3.5 text-blue-700" />
+          <Moon className="h-3.5 w-3.5 text-[var(--color-accent)]" />
           <span>Dark</span>
         </>
       )}

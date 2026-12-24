@@ -23,7 +23,7 @@ export function SearchFilterBar({
   onPlanFilterChange,
   paymentFilter,
   onPaymentFilterChange,
-  placeholder = "Search members, phone, ID...",
+  placeholder = "Search members, phone...",
 }: {
   title: string;
   subtitle: string;
@@ -39,66 +39,42 @@ export function SearchFilterBar({
   const hasActiveFilters = planFilter !== "All" || paymentFilter !== "All";
 
   return (
-    <section className="relative overflow-hidden bg-gradient-to-r from-[#172554] via-[#1E3A8A] to-[#1D4ED8] px-4 pb-4 pt-1 text-white shadow-sm lg:rounded-b-3xl lg:px-6 lg:pb-6 lg:pt-6">
-      <svg
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 hidden h-full w-full opacity-25 lg:block"
-        preserveAspectRatio="none"
-        viewBox="0 0 800 180"
-      >
-        <defs>
-          <radialGradient id="bannerBlueGlow" cx="88%" cy="18%" r="55%">
-            <stop offset="0%" stopColor="#93C5FD" stopOpacity="0.35" />
-            <stop offset="100%" stopColor="#93C5FD" stopOpacity="0" />
-          </radialGradient>
-        </defs>
-        <rect width="800" height="180" fill="url(#bannerBlueGlow)" />
-        <path
-          d="M-30 140 Q 200 75 420 125 T 830 85"
-          fill="none"
-          stroke="#93C5FD"
-          strokeOpacity="0.22"
-          strokeWidth="1.5"
+    <div className="px-4 pt-3.5 lg:px-6 lg:pt-4">
+      <section className="relative overflow-hidden rounded-[28px] ms-glass-strong p-4 lg:p-6">
+        {/* Subtle MedSync-style slate-teal corner orb accent */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-16 -right-12 h-44 w-44 rounded-full bg-[radial-gradient(circle_at_38%_34%,#8fa3b0,#57707a_46%,transparent_72%)] opacity-25 blur-xl dark:opacity-20"
         />
-        <path
-          d="M-20 165 Q 250 110 490 150 T 830 115"
-          fill="none"
-          stroke="#FFFFFF"
-          strokeOpacity="0.12"
-          strokeWidth="1"
-        />
-      </svg>
 
-      <div className="relative">
-        <div className="mb-4 hidden items-center justify-between lg:flex">
+        <div className="relative mb-4 hidden items-center justify-between lg:flex">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-white">
+            <h1 className="text-2xl font-bold tracking-[-0.03em] text-[var(--color-text-primary)]">
               {title}
             </h1>
-            <p className="mt-0.5 flex items-center gap-2 text-xs font-medium text-blue-100">
-              <span className="h-2 w-2 rounded-full bg-emerald-400" />
+            <p className="mt-0.5 text-xs font-medium text-[var(--color-text-secondary)]">
               {subtitle}
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="relative flex items-center gap-2.5">
           <div className="relative flex-1">
-            <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Search className="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-[var(--color-text-secondary)]" />
             <input
               type="search"
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder={placeholder}
               aria-label="Search members"
-              className="h-11 w-full rounded-xl bg-white pr-9 pl-10 text-sm font-medium text-slate-900 placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-sky-300 dark:bg-slate-900 dark:text-white dark:ring-1 dark:ring-slate-700 lg:rounded-full"
+              className="ms-field h-[48px] w-full pr-10 pl-11 text-sm font-medium"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => onSearchChange("")}
                 aria-label="Clear search"
-                className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-full p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800"
+                className="absolute top-1/2 right-3 -translate-y-1/2 rounded-full p-1 text-[var(--color-text-secondary)] hover:bg-[var(--color-elevated)] hover:text-[var(--color-text-primary)]"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -110,24 +86,24 @@ export function SearchFilterBar({
             aria-expanded={filtersOpen}
             aria-label="Toggle filters"
             onClick={() => setFiltersOpen((v) => !v)}
-            className={`relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition active:scale-95 lg:w-auto lg:gap-2 lg:rounded-full lg:px-4 ${
+            className={`relative flex h-[48px] w-[48px] shrink-0 items-center justify-center rounded-full text-xs font-semibold transition active:scale-95 lg:w-auto lg:gap-2 lg:px-5 ${
               filtersOpen || hasActiveFilters
-                ? "bg-sky-400 font-bold text-slate-950"
-                : "bg-white text-[#1E3A8A] hover:bg-blue-50 dark:bg-slate-900 dark:text-sky-300 dark:ring-1 dark:ring-slate-700"
+                ? "bg-[var(--color-accent-strong)] text-[var(--on-strong)] shadow-[var(--shadow-sm)]"
+                : "ms-btn-secondary"
             }`}
           >
             <SlidersHorizontal className="h-4 w-4" />
-            <span className="hidden text-xs font-bold lg:inline">Filters</span>
+            <span className="hidden lg:inline">Filters</span>
             {hasActiveFilters && (
-              <span className="absolute -top-1 -right-1 h-2.5 w-2.5 rounded-full bg-emerald-400 ring-2 ring-[#1E3A8A] lg:static lg:ring-0" />
+              <span className="absolute top-2 right-2 h-2 w-2 rounded-full bg-[var(--color-success)] lg:static" />
             )}
           </button>
         </div>
 
         {filtersOpen && (
-          <div className="mt-3 rounded-2xl border border-slate-200/80 bg-white p-4 text-slate-900 shadow-lg dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
+          <div className="relative mt-3.5 rounded-[20px] border border-[var(--color-border)]/70 bg-[var(--field-bg)] p-4">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-secondary)]">
                 Filter Members
               </span>
               {hasActiveFilters && (
@@ -137,7 +113,7 @@ export function SearchFilterBar({
                     onPlanFilterChange("All");
                     onPaymentFilterChange("All");
                   }}
-                  className="text-xs font-bold text-[#2563EB] hover:underline dark:text-sky-400"
+                  className="text-xs font-semibold text-[var(--color-accent)] hover:underline"
                 >
                   Reset
                 </button>
@@ -145,7 +121,7 @@ export function SearchFilterBar({
             </div>
 
             <div className="mt-3">
-              <div className="mb-1.5 text-[11px] font-bold text-slate-500 dark:text-slate-400">
+              <div className="mb-1.5 text-[11px] font-semibold text-[var(--color-text-secondary)]">
                 Plan
               </div>
               <div className="flex flex-wrap gap-1.5">
@@ -154,10 +130,10 @@ export function SearchFilterBar({
                     key={plan}
                     type="button"
                     onClick={() => onPlanFilterChange(plan)}
-                    className={`rounded-full px-3 py-1 text-xs font-bold transition ${
+                    className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
                       planFilter === plan
-                        ? "bg-[#1E3A8A] text-white dark:bg-blue-500 dark:text-white"
-                        : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300"
+                        ? "bg-[var(--color-accent-strong)] text-[var(--on-strong)]"
+                        : "bg-[var(--color-elevated)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
                     }`}
                   >
                     {plan}
@@ -167,7 +143,7 @@ export function SearchFilterBar({
             </div>
 
             <div className="mt-3">
-              <div className="mb-1.5 text-[11px] font-bold text-slate-500 dark:text-slate-400">
+              <div className="mb-1.5 text-[11px] font-semibold text-[var(--color-text-secondary)]">
                 Payment Status
               </div>
               <div className="flex flex-wrap gap-1.5">
@@ -176,10 +152,10 @@ export function SearchFilterBar({
                     key={status}
                     type="button"
                     onClick={() => onPaymentFilterChange(status)}
-                    className={`rounded-full px-3 py-1 text-xs font-bold transition ${
+                    className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
                       paymentFilter === status
-                        ? "bg-[#1E3A8A] text-white dark:bg-blue-500 dark:text-white"
-                        : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300"
+                        ? "bg-[var(--color-accent-strong)] text-[var(--on-strong)]"
+                        : "bg-[var(--color-elevated)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
                     }`}
                   >
                     {status}
@@ -189,7 +165,7 @@ export function SearchFilterBar({
             </div>
           </div>
         )}
-      </div>
-    </section>
+      </section>
+    </div>
   );
 }

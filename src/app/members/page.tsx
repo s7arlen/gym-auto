@@ -8,7 +8,12 @@ import { MemberCard } from "@/components/MemberCard";
 import { MemberDetailSheet } from "@/components/MemberDetailSheet";
 import { PaymentSheet } from "@/components/PaymentSheet";
 import { SearchFilterBar } from "@/components/SearchFilterBar";
-import { formatPhoneDisplay, getDaysLeft, getTodayIST } from "@/lib/membership";
+import {
+  formatDisplayDate,
+  formatPhoneDisplay,
+  getDaysLeft,
+  getTodayIST,
+} from "@/lib/membership";
 import type { Member, MembershipPlan, PaymentStatus } from "@/types/gym";
 
 type StatusTab = "all" | "active" | "expiring" | "expired" | "pending";
@@ -91,8 +96,8 @@ function MembersDirectoryContent() {
   return (
     <div>
       <SearchFilterBar
-        title="Member Directory"
-        subtitle={`${counts.all} registered members • ${counts.expiring} expiring soon`}
+        title="Members"
+        subtitle={`${counts.all} members • ${counts.expiring} expiring soon`}
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
         planFilter={planFilter}
@@ -101,7 +106,7 @@ function MembersDirectoryContent() {
         onPaymentFilterChange={setPaymentFilter}
       />
 
-      <div className="space-y-4 px-4 pt-3 lg:px-6 lg:pt-5">
+      <div className="space-y-4 px-4 pt-4 lg:px-6 lg:pt-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
             {tabs.map((tab) => {
@@ -111,18 +116,18 @@ function MembersDirectoryContent() {
                   key={tab.id}
                   type="button"
                   onClick={() => setStatusTab(tab.id)}
-                  className={`inline-flex shrink-0 items-center gap-2 rounded-full px-3.5 py-2 text-xs font-bold transition ${
+                  className={`inline-flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold transition active:scale-95 ${
                     active
-                      ? "bg-[#1E3A8A] text-white dark:bg-blue-600"
-                      : "border border-slate-200/90 bg-white text-slate-700 dark:border-slate-800 dark:bg-[#111827] dark:text-slate-300"
+                      ? "bg-[var(--color-accent-strong)] text-[var(--on-strong)] shadow-[var(--shadow-sm)]"
+                      : "ms-glass text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
                   }`}
                 >
                   <span>{tab.label}</span>
                   <span
-                    className={`flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[10px] font-extrabold ${
+                    className={`flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[10px] font-bold ${
                       active
-                        ? "bg-white/20 text-white"
-                        : "bg-[#EFF6FF] text-[#1E3A8A] dark:bg-slate-800 dark:text-sky-300"
+                        ? "bg-white/20 text-current"
+                        : "bg-[var(--color-elevated)] text-[var(--color-text-primary)]"
                     }`}
                   >
                     {tab.count}
@@ -132,14 +137,14 @@ function MembersDirectoryContent() {
             })}
           </div>
 
-          <div className="hidden items-center rounded-full border border-slate-200 bg-white p-1 dark:border-slate-800 dark:bg-[#111827] sm:inline-flex">
+          <div className="hidden items-center rounded-full ms-glass p-1 sm:inline-flex">
             <button
               type="button"
               onClick={() => setViewMode("cards")}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold transition ${
+              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
                 viewMode === "cards"
-                  ? "bg-[#1E3A8A] text-white dark:bg-blue-600"
-                  : "text-slate-500 dark:text-slate-400"
+                  ? "bg-[var(--color-accent-strong)] text-[var(--on-strong)]"
+                  : "text-[var(--color-text-secondary)]"
               }`}
             >
               <LayoutGrid className="h-3.5 w-3.5" />
@@ -148,10 +153,10 @@ function MembersDirectoryContent() {
             <button
               type="button"
               onClick={() => setViewMode("list")}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold transition ${
+              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
                 viewMode === "list"
-                  ? "bg-[#1E3A8A] text-white dark:bg-blue-600"
-                  : "text-slate-500 dark:text-slate-400"
+                  ? "bg-[var(--color-accent-strong)] text-[var(--on-strong)]"
+                  : "text-[var(--color-text-secondary)]"
               }`}
             >
               <List className="h-3.5 w-3.5" />
@@ -161,54 +166,54 @@ function MembersDirectoryContent() {
         </div>
 
         {viewMode === "list" ? (
-          <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-xs dark:border-slate-800 dark:bg-[#111827]">
+          <div className="overflow-x-auto rounded-[28px] ms-glass-strong">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-slate-200 bg-[#F8FBFF] text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
+              <thead className="border-b border-[var(--color-border)]/70 bg-[var(--color-elevated)]/60 text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-secondary)]">
                 <tr>
-                  <th className="px-4 py-3">Member</th>
-                  <th className="px-4 py-3">Phone</th>
-                  <th className="px-4 py-3">Plan</th>
-                  <th className="px-4 py-3">Expiry</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3 text-right">Actions</th>
+                  <th className="px-5 py-3.5">Member</th>
+                  <th className="px-4 py-3.5">Phone</th>
+                  <th className="px-4 py-3.5">Plan</th>
+                  <th className="px-4 py-3.5">Expiry</th>
+                  <th className="px-4 py-3.5">Status</th>
+                  <th className="px-5 py-3.5 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+              <tbody className="divide-y divide-[var(--color-border)]/45">
                 {filtered.map((m) => (
                   <tr
                     key={m.member_id}
                     onClick={() => setSelectedMember(m)}
-                    className="cursor-pointer transition hover:bg-slate-50 dark:hover:bg-slate-900/60"
+                    className="cursor-pointer transition hover:bg-[var(--color-elevated)]/50"
                   >
-                    <td className="px-4 py-3">
-                      <div className="font-bold text-slate-900 dark:text-white">
+                    <td className="px-5 py-3.5">
+                      <div className="font-semibold text-[var(--color-text-primary)]">
                         {m.name}
                       </div>
-                      <div className="text-[11px] text-slate-400">
+                      <div className="text-[11px] text-[var(--color-text-secondary)]">
                         {m.member_id}
                       </div>
                     </td>
-                    <td className="px-4 py-3 tabular-nums text-slate-600 dark:text-slate-300">
+                    <td className="px-4 py-3.5 tabular-nums text-[var(--color-text-secondary)]">
                       {formatPhoneDisplay(m.phone)}
                     </td>
-                    <td className="px-4 py-3 font-medium">
+                    <td className="px-4 py-3.5 font-medium text-[var(--color-text-primary)]">
                       {m.plan} (₹{m.fee.toLocaleString("en-IN")})
                     </td>
-                    <td className="px-4 py-3 tabular-nums font-semibold">
-                      {m.expiry_date}
+                    <td className="px-4 py-3.5 tabular-nums font-medium text-[var(--color-text-primary)]">
+                      {formatDisplayDate(m.expiry_date, { includeYear: true })}
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="px-4 py-3.5">
                       <span
-                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
                           m.payment_status === "Paid"
-                            ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300"
-                            : "bg-rose-100 text-rose-800 dark:bg-rose-500/20 dark:text-rose-300"
+                            ? "bg-[#2D8A56]/15 text-[#2D8A56] dark:text-[#6ee7a8]"
+                            : "bg-[#C0392B]/15 text-[#C0392B] dark:text-[#f28b82]"
                         }`}
                       >
                         {m.payment_status}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-right">
+                    <td className="px-5 py-3.5 text-right">
                       <div className="inline-flex items-center gap-1.5">
                         <button
                           type="button"
@@ -216,9 +221,9 @@ function MembersDirectoryContent() {
                             e.stopPropagation();
                             void handleQuickRemind(m);
                           }}
-                          className="inline-flex items-center gap-1 rounded-full bg-[#EFF6FF] px-2.5 py-1 text-[11px] font-bold text-[#1E3A8A] ring-1 ring-blue-200/80"
+                          className="ms-btn-secondary inline-flex items-center gap-1 px-3 py-1 text-[11px] font-semibold"
                         >
-                          <MessageCircle className="h-3 w-3" />
+                          <MessageCircle className="h-3 w-3 text-[var(--color-accent)]" />
                           Remind
                         </button>
                         <button
@@ -227,7 +232,7 @@ function MembersDirectoryContent() {
                             e.stopPropagation();
                             setPaymentTarget(m);
                           }}
-                          className="inline-flex items-center gap-1 rounded-full bg-[#2563EB] px-2.5 py-1 text-[11px] font-bold text-white"
+                          className="ms-btn-primary inline-flex items-center gap-1 px-3 py-1 text-[11px] font-semibold"
                         >
                           <CreditCard className="h-3 w-3" />
                           Pay
@@ -256,7 +261,7 @@ function MembersDirectoryContent() {
       </div>
 
       {toast && (
-        <div className="fixed bottom-20 left-1/2 z-50 -translate-x-1/2 rounded-full bg-[#1E3A8A] px-4 py-2 text-xs font-bold text-white shadow-lg dark:bg-blue-600 lg:bottom-6">
+        <div className="fixed bottom-24 left-1/2 z-50 -translate-x-1/2 rounded-full bg-[var(--color-accent-strong)] px-5 py-2.5 text-xs font-semibold text-[var(--on-strong)] shadow-[var(--shadow-lg)] lg:bottom-6">
           {toast}
         </div>
       )}
@@ -277,7 +282,7 @@ function MembersDirectoryContent() {
         onClose={() => setPaymentTarget(null)}
         onSubmit={async (input) => {
           const res = await recordPayment(input);
-          setToast(`Updated ${res.member.name} → Paid`);
+          setToast(`Updated ${res.member.name} to Paid`);
           setTimeout(() => setToast(null), 3000);
         }}
       />
@@ -289,7 +294,7 @@ export default function MembersPage() {
   return (
     <Suspense
       fallback={
-        <div className="p-6 text-sm font-semibold text-slate-500">
+        <div className="p-6 text-sm font-medium text-[var(--color-text-secondary)]">
           Loading members...
         </div>
       }

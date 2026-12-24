@@ -1,19 +1,13 @@
 "use client";
 
-import { Check, CreditCard, MessageCircle } from "lucide-react";
+import { CreditCard, MessageCircle } from "lucide-react";
 import {
+  formatDisplayDate,
   getDaysLeft,
   getMemberLifecycleStatus,
   getTodayIST,
 } from "@/lib/membership";
-import type { Member, MembershipPlan } from "@/types/gym";
-
-const PLAN_GRADIENTS: Record<MembershipPlan, string> = {
-  Monthly: "from-blue-600 via-blue-700 to-indigo-800",
-  Quarterly: "from-sky-500 via-blue-600 to-blue-800",
-  "Half-yearly": "from-indigo-600 via-blue-700 to-slate-900",
-  Yearly: "from-slate-800 via-blue-900 to-indigo-950",
-};
+import type { Member } from "@/types/gym";
 
 function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -47,19 +41,16 @@ export function MemberCard({
     lifecycle === "active"
       ? {
           text: `${daysLeft}d left`,
-          cls: "text-emerald-700",
-          showCheck: true,
+          cls: "bg-[#2D8A56]/12 text-[#2D8A56] ring-1 ring-[#2D8A56]/25 dark:bg-[#2D8A56]/20 dark:text-[#6ee7a8]",
         }
       : lifecycle === "expiring_soon"
       ? {
-          text: daysLeft === 0 ? "Due Today" : `${daysLeft}d left`,
-          cls: "text-blue-700",
-          showCheck: false,
+          text: daysLeft === 0 ? "Due today" : `${daysLeft}d left`,
+          cls: "bg-[#C4841D]/15 text-[#9a6510] ring-1 ring-[#C4841D]/30 dark:bg-[#C4841D]/20 dark:text-[#fbbf24]",
         }
       : {
           text: `Exp ${Math.abs(daysLeft)}d`,
-          cls: "text-rose-700",
-          showCheck: false,
+          cls: "bg-[#C0392B]/12 text-[#C0392B] ring-1 ring-[#C0392B]/25 dark:bg-[#C0392B]/20 dark:text-[#f28b82]",
         };
 
   return (
@@ -73,68 +64,37 @@ export function MemberCard({
           onSelect(member);
         }
       }}
-      className="group flex cursor-pointer flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-2.5 shadow-xs transition hover:border-blue-300 hover:shadow-md active:scale-[0.99] dark:border-slate-800 dark:bg-[#111827] dark:hover:border-blue-500/40 sm:p-3"
+      className="flex cursor-pointer flex-col justify-between rounded-[24px] ms-glass-strong p-3 transition hover:-translate-y-0.5 hover:border-[var(--color-accent)] hover:shadow-[var(--shadow-lg)] active:scale-[0.99]"
     >
-      {/* Visual Avatar / Plan Banner Header (FarmConnect Card Frame Pattern) */}
       <div>
-        <div
-          className={`relative flex aspect-[16/10] w-full items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br ${PLAN_GRADIENTS[member.plan]}`}
-        >
-          {/* Subtle geometric pattern */}
-          <svg
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 h-full w-full opacity-20"
-            viewBox="0 0 200 120"
-            preserveAspectRatio="none"
-          >
-            <circle cx="170" cy="20" r="55" fill="none" stroke="#FFFFFF" strokeWidth="1.2" />
-            <circle cx="30" cy="110" r="45" fill="none" stroke="#93C5FD" strokeWidth="1.2" />
-          </svg>
-
-          {/* Top-left crisp white status pill */}
-          <span
-            className={`absolute top-2 left-2 inline-flex items-center gap-1 rounded-full bg-white/95 px-2 py-0.5 text-[10px] font-bold shadow-xs backdrop-blur-xs ${statusPill.cls}`}
-          >
-            {statusPill.showCheck && <Check className="h-2.5 w-2.5 stroke-[3]" />}
-            {statusPill.text}
-          </span>
-
-          {/* Top-right circular quick WhatsApp button */}
-          <button
-            type="button"
-            aria-label={`Send WhatsApp reminder to ${member.name}`}
-            onClick={(e) => {
-              e.stopPropagation();
-              onQuickRemind(member);
-            }}
-            className="absolute top-2 right-2 flex h-7 w-7 items-center justify-center rounded-full bg-white/95 text-[#1E3A8A] shadow-xs transition hover:scale-105 hover:bg-white active:scale-95"
-          >
-            <MessageCircle className="h-3.5 w-3.5" />
-          </button>
-
-          {/* Centered Monogram Avatar */}
-          <div className="relative flex h-11 w-11 items-center justify-center rounded-full bg-white/20 font-display text-sm font-bold tracking-tight text-white ring-2 ring-white/40 backdrop-blur-md transition-transform duration-300 group-hover:scale-105">
-            {getInitials(member.name)}
+        <div className="rounded-[16px] bg-[var(--color-elevated)]/80 p-2.5">
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--color-accent-strong)] font-display text-xs font-bold text-[var(--on-strong)]">
+              {getInitials(member.name)}
+            </div>
+            <span
+              className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${statusPill.cls}`}
+            >
+              {statusPill.text}
+            </span>
           </div>
 
-          {/* Bottom-left plan pill */}
-          <span className="absolute bottom-2 left-2 rounded-full bg-slate-950/50 px-2 py-0.5 text-[9.5px] font-semibold text-white backdrop-blur-xs">
-            {member.plan} • {member.plan_months}m
-          </span>
+          <div className="mt-2.5 text-[11px] font-semibold text-[var(--color-text-secondary)]">
+            {member.plan} • {member.plan_months} mo
+          </div>
         </div>
 
-        {/* Clean 2-line Info Block */}
-        <div className="px-0.5 pt-2.5">
-          <h3 className="line-clamp-1 text-[13.5px] font-semibold text-[#0F172A] dark:text-white sm:text-[14.5px]">
+        <div className="px-0.5 pt-3">
+          <h3 className="line-clamp-1 text-[14px] font-bold tracking-[-0.01em] text-[var(--color-text-primary)] sm:text-[15px]">
             {member.name}
           </h3>
-          <p className="mt-0.5 line-clamp-1 text-[11px] font-medium text-slate-500 dark:text-slate-400">
-            Exp {member.expiry_date} •{" "}
+          <p className="mt-0.5 line-clamp-1 text-[11px] font-medium text-[var(--color-text-secondary)]">
+            Exp {formatDisplayDate(member.expiry_date)} •{" "}
             <span
               className={
                 member.payment_status === "Paid"
-                  ? "font-semibold text-emerald-600 dark:text-emerald-400"
-                  : "font-semibold text-rose-600 dark:text-rose-400"
+                  ? "font-semibold text-[#2D8A56] dark:text-[#6ee7a8]"
+                  : "font-semibold text-[#C0392B] dark:text-[#f28b82]"
               }
             >
               {member.payment_status}
@@ -143,9 +103,8 @@ export function MemberCard({
         </div>
       </div>
 
-      {/* Split Footer: Bold Fee + Royal Blue Pill CTA */}
-      <div className="mt-2.5 flex items-center justify-between gap-2 px-0.5 pt-1">
-        <div className="font-display text-[14px] font-bold text-[#0F172A] dark:text-white tabular-nums">
+      <div className="mt-3 flex items-center justify-between gap-2 px-0.5 pt-1">
+        <div className="font-display text-[14.5px] font-bold text-[var(--color-text-primary)] tabular-nums">
           ₹{member.fee.toLocaleString("en-IN")}
         </div>
 
@@ -156,10 +115,10 @@ export function MemberCard({
               e.stopPropagation();
               onQuickPay(member);
             }}
-            className="inline-flex items-center gap-1 rounded-full bg-[#2563EB] px-3 py-1 text-[11px] font-bold text-white shadow-xs transition hover:bg-[#1D4ED8] active:scale-95"
+            className="ms-btn-primary inline-flex items-center gap-1 px-3.5 py-1.5 text-[11px] font-semibold"
           >
             <CreditCard className="h-3 w-3" />
-            + Pay
+            Pay
           </button>
         ) : (
           <button
@@ -168,9 +127,9 @@ export function MemberCard({
               e.stopPropagation();
               onQuickRemind(member);
             }}
-            className="inline-flex items-center gap-1 rounded-full bg-[#EFF6FF] px-2.5 py-1 text-[11px] font-bold text-[#1E3A8A] ring-1 ring-blue-200/80 transition hover:bg-blue-100 active:scale-95 dark:bg-blue-500/15 dark:text-sky-300 dark:ring-blue-500/30"
+            className="ms-btn-secondary inline-flex items-center gap-1 px-3.5 py-1.5 text-[11px] font-semibold"
           >
-            <MessageCircle className="h-3 w-3" />
+            <MessageCircle className="h-3 w-3 text-[var(--color-accent)]" />
             Remind
           </button>
         )}

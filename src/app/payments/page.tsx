@@ -5,7 +5,6 @@ import { useSearchParams } from "next/navigation";
 import {
   ArrowRight,
   CheckCircle2,
-  CreditCard,
   IndianRupee,
   Receipt,
   Search,
@@ -13,6 +12,7 @@ import {
 import { useGymStore } from "@/components/GymStoreProvider";
 import {
   computeRenewalExpiry,
+  formatDisplayDate,
   formatPhoneDisplay,
   getTodayIST,
 } from "@/lib/membership";
@@ -86,10 +86,12 @@ function PaymentsPageContent() {
       setPaymentRef("");
       setSuccessMsg(
         res.duplicateRef
-          ? `Payment ref "${res.member.last_payment_ref}" was already processed (idempotent skip).`
+          ? `Payment reference "${res.member.last_payment_ref}" was already recorded.`
           : `Recorded ₹${Number(amount).toLocaleString("en-IN")} (${mode}) for ${
               res.member.name
-            }. Expiry: ${res.member.expiry_date}.`
+            }. New expiry: ${formatDisplayDate(res.member.expiry_date, {
+              includeYear: true,
+            })}.`
       );
     } catch (err) {
       setError(
@@ -101,22 +103,18 @@ function PaymentsPageContent() {
   };
 
   return (
-    <div className="space-y-5 px-4 pt-4 lg:px-6 lg:pt-6">
+    <div className="space-y-5 px-4 pt-5 lg:px-6 lg:pt-6">
       <div>
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EFF6FF] px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#1E3A8A] dark:bg-blue-500/20 dark:text-sky-300">
-          <CreditCard className="h-3 w-3" />
-          Workflow 3 • Cash / UPI / Razorpay
-        </span>
-        <h1 className="mt-1.5 text-xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-2xl">
-          Record Payment & Renewals
+        <h1 className="text-2xl font-bold tracking-[-0.03em] text-[var(--color-text-primary)] sm:text-3xl">
+          Record Payment
         </h1>
-        <p className="text-xs text-slate-500 dark:text-slate-400">
-          Marks Pending members Paid and extends active/expired renewals idempotently.
+        <p className="mt-1 text-sm text-[var(--color-text-secondary)]">
+          Mark membership fees paid and extend renewal dates.
         </p>
       </div>
 
       {successMsg && (
-        <div className="flex items-start gap-2.5 rounded-2xl border border-emerald-200 bg-emerald-50 p-3.5 text-xs font-semibold text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300">
+        <div className="flex items-start gap-2.5 rounded-[20px] ms-glass-strong border border-[#2D8A56]/35 bg-[#2D8A56]/12 p-4 text-xs font-semibold text-[#2D8A56] dark:text-[#6ee7a8]">
           <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{successMsg}</span>
         </div>
@@ -125,28 +123,28 @@ function PaymentsPageContent() {
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         <form
           onSubmit={handleSubmit}
-          className="space-y-4 rounded-3xl border border-slate-200/90 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-[#111827] sm:p-6 lg:col-span-7"
+          className="space-y-4 rounded-[28px] ms-glass-strong p-5 sm:p-7 lg:col-span-7"
         >
           <div>
             <label
               htmlFor="pay-member-search"
-              className="mb-1.5 block text-xs font-bold text-slate-700 dark:text-slate-300"
+              className="mb-1.5 block text-[13px] font-semibold text-[var(--color-text-secondary)]"
             >
               Select Member
             </label>
-            <div className="relative mb-2">
-              <Search className="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <div className="relative mb-2.5">
+              <Search className="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-[var(--color-text-secondary)]" />
               <input
                 id="pay-member-search"
                 type="search"
-                placeholder="Filter by name, phone, or ID..."
+                placeholder="Search by name, phone, or ID..."
                 value={memberSearch}
                 onChange={(e) => setMemberSearch(e.target.value)}
-                className="h-11 w-full rounded-full border border-slate-200 bg-slate-50/70 pr-4 pl-10 text-xs font-medium text-slate-900 outline-none focus:border-[#2563EB] dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                className="ms-field h-[48px] w-full pr-4 pl-11 text-xs font-medium"
               />
             </div>
 
-            <div className="flex max-h-44 flex-col gap-1.5 overflow-y-auto rounded-2xl border border-slate-200/80 bg-slate-50/60 p-2 dark:border-slate-800 dark:bg-slate-900/50">
+            <div className="flex max-h-48 flex-col gap-1.5 overflow-y-auto rounded-[16px] border border-[var(--color-border)]/70 bg-[var(--field-bg)] p-2">
               {sortedMembers.map((m) => {
                 const selected = selectedMember?.member_id === m.member_id;
                 return (
@@ -157,30 +155,32 @@ function PaymentsPageContent() {
                       setSelectedMemberId(m.member_id);
                       setAmount(String(m.fee));
                     }}
-                    className={`flex items-center justify-between rounded-xl px-3 py-2 text-left text-xs transition ${
+                    className={`flex items-center justify-between rounded-[12px] px-3.5 py-2.5 text-left text-xs transition ${
                       selected
-                        ? "bg-[#1E3A8A] text-white dark:bg-blue-600"
-                        : "bg-white text-slate-700 hover:bg-slate-100 dark:bg-[#111827] dark:text-slate-200"
+                        ? "bg-[var(--color-accent-strong)] text-[var(--on-strong)]"
+                        : "bg-[var(--glass-bg)] text-[var(--color-text-primary)] hover:bg-[var(--color-elevated)]"
                     }`}
                   >
                     <div>
-                      <div className="font-bold">{m.name}</div>
+                      <div className="font-semibold">{m.name}</div>
                       <div
                         className={`text-[11px] ${
-                          selected ? "text-blue-100" : "text-slate-400"
+                          selected
+                            ? "opacity-80"
+                            : "text-[var(--color-text-secondary)]"
                         }`}
                       >
                         {formatPhoneDisplay(m.phone)} • {m.plan} (Exp{" "}
-                        {m.expiry_date})
+                        {formatDisplayDate(m.expiry_date)})
                       </div>
                     </div>
                     <span
-                      className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
+                      className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
                         selected
-                          ? "bg-white/20 text-white"
+                          ? "bg-white/20 text-current"
                           : m.payment_status === "Pending"
-                          ? "bg-rose-500/15 text-rose-700 dark:text-rose-300"
-                          : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                          ? "bg-[#C0392B]/15 text-[#C0392B] dark:text-[#f28b82]"
+                          : "bg-[#2D8A56]/15 text-[#2D8A56] dark:text-[#6ee7a8]"
                       }`}
                     >
                       {m.payment_status}
@@ -192,29 +192,33 @@ function PaymentsPageContent() {
           </div>
 
           {selectedMember && (
-            <div className="rounded-2xl border border-blue-200/70 bg-[#EFF6FF] p-3.5 dark:border-blue-500/25 dark:bg-blue-500/10">
-              <div className="flex items-center justify-between text-[11px] font-bold text-[#1E3A8A] dark:text-sky-300">
+            <div className="rounded-[16px] bg-[var(--color-elevated)]/85 p-3.5">
+              <div className="flex items-center justify-between text-[11px] font-semibold text-[var(--color-accent)]">
                 <span>
                   {!selectedMember.last_payment_date
-                    ? "First Payment (keeps initial expiry)"
+                    ? "Initial plan payment"
                     : `Renewal (+${selectedMember.plan_months} month${
                         selectedMember.plan_months > 1 ? "s" : ""
                       })`}
                 </span>
                 <span>{selectedMember.payment_status} → Paid</span>
               </div>
-              <div className="mt-1.5 flex items-center gap-2 text-sm font-extrabold text-slate-900 dark:text-white tabular-nums">
-                <span>{selectedMember.expiry_date}</span>
-                <ArrowRight className="h-4 w-4 text-[#2563EB] dark:text-sky-400" />
-                <span className="text-emerald-700 dark:text-emerald-300">
-                  {previewNextExpiry}
+              <div className="mt-1.5 flex items-center gap-2 font-display text-sm font-bold text-[var(--color-text-primary)] tabular-nums">
+                <span>
+                  {formatDisplayDate(selectedMember.expiry_date, {
+                    includeYear: true,
+                  })}
+                </span>
+                <ArrowRight className="h-4 w-4 text-[var(--color-accent)]" />
+                <span className="text-[#2D8A56] dark:text-[#6ee7a8]">
+                  {formatDisplayDate(previewNextExpiry, { includeYear: true })}
                 </span>
               </div>
             </div>
           )}
 
           <div>
-            <label className="mb-1.5 block text-xs font-bold text-slate-700 dark:text-slate-300">
+            <label className="mb-1.5 block text-[13px] font-semibold text-[var(--color-text-secondary)]">
               Payment Mode
             </label>
             <div className="grid grid-cols-3 gap-2">
@@ -223,10 +227,10 @@ function PaymentsPageContent() {
                   key={m}
                   type="button"
                   onClick={() => setMode(m)}
-                  className={`rounded-full py-2.5 text-xs font-bold transition active:scale-95 ${
+                  className={`rounded-full py-2.5 text-xs font-semibold transition active:scale-95 ${
                     mode === m
-                      ? "bg-[#1E3A8A] text-white dark:bg-blue-600"
-                      : "border border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+                      ? "bg-[var(--color-accent-strong)] text-[var(--on-strong)]"
+                      : "ms-btn-secondary"
                   }`}
                 >
                   {m}
@@ -239,12 +243,12 @@ function PaymentsPageContent() {
             <div>
               <label
                 htmlFor="pay-amount"
-                className="mb-1.5 block text-xs font-bold text-slate-700 dark:text-slate-300"
+                className="mb-1.5 block text-[13px] font-semibold text-[var(--color-text-secondary)]"
               >
                 Amount (₹)
               </label>
               <div className="relative">
-                <IndianRupee className="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <IndianRupee className="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-[var(--color-text-secondary)]" />
                 <input
                   id="pay-amount"
                   type="number"
@@ -252,7 +256,7 @@ function PaymentsPageContent() {
                   required
                   value={amount}
                   onChange={(e) => setAmount(e.target.value)}
-                  className="h-12 w-full rounded-full border border-slate-200 bg-slate-50/70 pr-4 pl-11 text-sm font-bold text-slate-900 outline-none focus:border-[#2563EB] dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                  className="ms-field h-[50px] w-full pr-4 pl-11 text-sm font-semibold"
                 />
               </div>
             </div>
@@ -261,27 +265,29 @@ function PaymentsPageContent() {
               <div className="mb-1.5 flex items-center justify-between">
                 <label
                   htmlFor="pay-ref"
-                  className="text-xs font-bold text-slate-700 dark:text-slate-300"
+                  className="text-[13px] font-semibold text-[var(--color-text-secondary)]"
                 >
                   Reference ID
                 </label>
-                <span className="text-[11px] text-slate-400">Optional</span>
+                <span className="text-[11px] text-[var(--color-text-secondary)] opacity-75">
+                  Optional
+                </span>
               </div>
               <input
                 id="pay-ref"
                 type="text"
                 placeholder={
-                  mode === "Razorpay" ? "plink_..." : "Auto-generated if blank"
+                  mode === "Razorpay" ? "plink_..." : "Leave blank for receipt ID"
                 }
                 value={paymentRef}
                 onChange={(e) => setPaymentRef(e.target.value)}
-                className="h-12 w-full rounded-full border border-slate-200 bg-slate-50/70 px-4 text-sm text-slate-900 outline-none focus:border-[#2563EB] dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                className="ms-field h-[50px] w-full px-4 text-sm"
               />
             </div>
           </div>
 
           {error && (
-            <div className="rounded-2xl bg-rose-50 px-4 py-2.5 text-xs font-bold text-rose-700 dark:bg-rose-500/15 dark:text-rose-300">
+            <div className="rounded-[16px] bg-[#C0392B]/15 px-4 py-2.5 text-xs font-semibold text-[#C0392B] dark:text-[#f28b82]">
               {error}
             </div>
           )}
@@ -289,43 +295,44 @@ function PaymentsPageContent() {
           <button
             type="submit"
             disabled={submitting || !selectedMember}
-            className="flex w-full items-center justify-center gap-2 rounded-full bg-[#2563EB] px-6 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#1D4ED8] active:scale-[0.985] disabled:opacity-60"
+            className="ms-btn-primary flex w-full items-center justify-center gap-2 px-6 py-3.5 text-sm font-semibold disabled:opacity-60"
           >
             <CheckCircle2 className="h-4 w-4" />
             {submitting ? "Updating..." : "Confirm Payment"}
           </button>
         </form>
 
-        <section className="rounded-3xl border border-slate-200/90 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-[#111827] sm:p-5 lg:col-span-5">
+        <section className="rounded-[28px] ms-glass-strong p-5 sm:p-6 lg:col-span-5">
           <div className="flex items-center justify-between">
-            <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
-              <Receipt className="h-4 w-4 text-[#2563EB]" />
-              Recent Activity
+            <h2 className="flex items-center gap-2 text-sm font-bold text-[var(--color-text-primary)]">
+              <Receipt className="h-4 w-4 text-[var(--color-accent)]" />
+              Recent Payments
             </h2>
-            <span className="text-[11px] font-semibold text-slate-400">
+            <span className="text-[11px] font-medium text-[var(--color-text-secondary)]">
               {payments.length} entries
             </span>
           </div>
 
-          <div className="mt-3 space-y-2.5">
+          <div className="mt-3.5 space-y-2.5">
             {payments.map((item) => (
               <div
                 key={item.id}
-                className="flex items-center justify-between rounded-2xl border border-slate-100 bg-slate-50/70 p-3 text-xs dark:border-slate-800 dark:bg-slate-900/60"
+                className="flex items-center justify-between rounded-[16px] border border-[var(--color-border)]/70 bg-[var(--field-bg)] p-3.5 text-xs"
               >
                 <div>
-                  <div className="font-bold text-slate-900 dark:text-white">
+                  <div className="font-semibold text-[var(--color-text-primary)]">
                     {item.member_name}
                   </div>
-                  <div className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
-                    {item.mode} • {item.paid_at} • Exp {item.new_expiry}
+                  <div className="mt-0.5 text-[11px] text-[var(--color-text-secondary)]">
+                    {item.mode} • {formatDisplayDate(item.paid_at)} • Exp{" "}
+                    {formatDisplayDate(item.new_expiry)}
                   </div>
-                  <div className="mt-0.5 font-mono text-[10px] text-slate-400">
+                  <div className="mt-0.5 font-mono text-[10px] text-[var(--color-text-secondary)] opacity-75">
                     {item.payment_ref}
                   </div>
                 </div>
                 <div className="text-right">
-                  <div className="text-sm font-extrabold text-emerald-700 dark:text-emerald-300 tabular-nums">
+                  <div className="text-sm font-bold text-[#2D8A56] dark:text-[#6ee7a8] tabular-nums">
                     +₹{item.amount.toLocaleString("en-IN")}
                   </div>
                 </div>
@@ -342,7 +349,7 @@ export default function PaymentsPage() {
   return (
     <Suspense
       fallback={
-        <div className="p-6 text-sm font-semibold text-slate-500">
+        <div className="p-6 text-sm font-medium text-[var(--color-text-secondary)]">
           Loading payments...
         </div>
       }

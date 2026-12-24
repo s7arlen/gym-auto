@@ -13,6 +13,12 @@ interface ThemeContextValue {
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 const THEME_STORAGE_KEY = "zeus_fitness_theme_v1";
 
+function applyThemeToDom(mode: ThemeMode) {
+  const root = document.documentElement;
+  root.classList.toggle("dark", mode === "dark");
+  root.setAttribute("data-theme", mode);
+}
+
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setThemeState] = useState<ThemeMode>("light");
 
@@ -21,7 +27,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       const saved = localStorage.getItem(THEME_STORAGE_KEY) as ThemeMode | null;
       const initial: ThemeMode = saved === "dark" ? "dark" : "light";
       setThemeState(initial);
-      document.documentElement.classList.toggle("dark", initial === "dark");
+      applyThemeToDom(initial);
     } catch {
       // Ignore storage errors
     }
@@ -29,7 +35,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   const setTheme = useCallback((mode: ThemeMode) => {
     setThemeState(mode);
-    document.documentElement.classList.toggle("dark", mode === "dark");
+    applyThemeToDom(mode);
     try {
       localStorage.setItem(THEME_STORAGE_KEY, mode);
     } catch {

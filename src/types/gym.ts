@@ -99,6 +99,35 @@ export interface PaymentActivity {
   new_expiry: string;
 }
 
+export type ActivityCategory = "payment" | "reminder" | "member" | "system";
+
+export interface ActivityLogEntry {
+  id: string;
+  timestamp: string;
+  actorEmail: string;
+  actorRole: OperatorRole;
+  category: ActivityCategory;
+  title: string;
+  detail: string;
+}
+
+export interface StaffMember {
+  id: string;
+  name: string;
+  email: string;
+  role: OperatorRole;
+  active: boolean;
+  canDeleteMembers: boolean;
+  canEditExpiry: boolean;
+}
+
+export interface GymProfile {
+  name: string;
+  phone: string;
+  address: string;
+  upiId: string;
+}
+
 export interface N8nEndpointsConfig {
   registerPath: string;
   membersPath: string;
@@ -113,4 +142,7 @@ export interface AppSettings {
   remindPaidOnly: boolean;
   defaultFees: Record<MembershipPlan, number>;
   n8nEndpoints: N8nEndpointsConfig;
+  gymProfile: GymProfile;
+  whatsappTemplate: string;
+  staffAccounts: StaffMember[];
 }

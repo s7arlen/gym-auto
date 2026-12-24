@@ -29,7 +29,7 @@ function PaymentsPageContent() {
   const searchParams = useSearchParams();
   const initialMemberId = searchParams.get("member") ?? "";
 
-  const { members, payments, recordPayment } = useGymStore();
+  const { members, payments, settings, recordPayment } = useGymStore();
 
   const [memberSearch, setMemberSearch] = useState("");
   const [selectedMemberId, setSelectedMemberId] = useState(initialMemberId);
@@ -140,13 +140,17 @@ function PaymentsPageContent() {
   };
 
   const handleCopyReceipt = async (item: PaymentActivity) => {
+    const gymName = settings.gymProfile?.name || "Zeus Fitness";
     const text = [
-      "Zeus Fitness Payment Receipt",
+      `${gymName} Payment Receipt`,
       `Member: ${item.member_name} (${item.member_id})`,
       `Amount: ₹${item.amount.toLocaleString("en-IN")} (${item.mode})`,
       `Paid on: ${formatDisplayDate(item.paid_at, { includeYear: true })}`,
       `Valid until: ${formatDisplayDate(item.new_expiry, { includeYear: true })}`,
       `Ref: ${item.payment_ref}`,
+      ...(settings.gymProfile?.upiId
+        ? [`UPI: ${settings.gymProfile.upiId}`]
+        : []),
     ].join("\n");
     try {
       await navigator.clipboard.writeText(text);
@@ -453,8 +457,13 @@ function PaymentsPageContent() {
                   Payment Receipt
                 </p>
                 <h3 className="mt-1 font-display text-xl font-bold text-[var(--color-text-primary)]">
-                  Zeus Fitness
+                  {settings.gymProfile?.name || "Zeus Fitness"}
                 </h3>
+                {settings.gymProfile?.address && (
+                  <p className="mt-0.5 text-[11px] text-[var(--color-text-secondary)]">
+                    {settings.gymProfile.address} · {settings.gymProfile.phone}
+                  </p>
+                )}
               </div>
               <button
                 type="button"
@@ -499,6 +508,14 @@ function PaymentsPageContent() {
                   {receiptTarget.payment_ref}
                 </span>
               </div>
+              {settings.gymProfile?.upiId && (
+                <div className="flex justify-between">
+                  <span className="text-[var(--color-text-secondary)]">Gym UPI</span>
+                  <span className="font-mono text-[11px]">
+                    {settings.gymProfile.upiId}
+                  </span>
+                </div>
+              )}
             </div>
 
             <div className="mt-5 grid grid-cols-2 gap-2.5">

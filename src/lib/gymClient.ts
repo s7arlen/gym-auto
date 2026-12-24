@@ -1,6 +1,7 @@
 import { createSeedMembers } from "@/data/seedMembers";
 import {
   DEFAULT_PLAN_FEES,
+  DEFAULT_WHATSAPP_TEMPLATE,
   PLAN_MONTHS,
   addMonths,
   buildMemberRecord,
@@ -10,6 +11,7 @@ import {
   parseIsoDateToUtcMs,
 } from "@/lib/membership";
 import type {
+  ActivityLogEntry,
   AppSettings,
   Member,
   PaymentActivity,
@@ -32,7 +34,62 @@ export const DEFAULT_SETTINGS: AppSettings = {
     paymentPath: "/webhook/zeus-payment",
     remindPath: "/webhook/zeus-remind",
   },
+  gymProfile: {
+    name: "Zeus Fitness",
+    phone: "+91 98765 00000",
+    address: "2nd Floor, MG Road, Pune",
+    upiId: "zeusfitness@okicici",
+  },
+  whatsappTemplate: DEFAULT_WHATSAPP_TEMPLATE,
+  staffAccounts: [
+    {
+      id: "staff-owner-1",
+      name: "Gym Owner",
+      email: "owner@zeusfitness.in",
+      role: "owner",
+      active: true,
+      canDeleteMembers: true,
+      canEditExpiry: true,
+    },
+    {
+      id: "staff-desk-1",
+      name: "Front Desk",
+      email: "desk@zeusfitness.in",
+      role: "front_desk",
+      active: true,
+      canDeleteMembers: false,
+      canEditExpiry: false,
+    },
+  ],
 };
+
+export function createSeedLogs(members: Member[]): ActivityLogEntry[] {
+  const firstPaid = members.find((m) => m.payment_status === "Paid");
+  const today = getTodayIST();
+  const list: ActivityLogEntry[] = [
+    {
+      id: "log-seed-1",
+      timestamp: `${today}T09:00:00`,
+      actorEmail: "owner@zeusfitness.in",
+      actorRole: "owner",
+      category: "system",
+      title: "Workspace initialized",
+      detail: `Loaded ${members.length} gym member records`,
+    },
+  ];
+  if (firstPaid) {
+    list.unshift({
+      id: "log-seed-2",
+      timestamp: `${firstPaid.last_payment_date || today}T10:30:00`,
+      actorEmail: "desk@zeusfitness.in",
+      actorRole: "front_desk",
+      category: "payment",
+      title: `Payment recorded · ${firstPaid.name}`,
+      detail: `₹${firstPaid.fee.toLocaleString("en-IN")} (${firstPaid.plan})`,
+    });
+  }
+  return list;
+}
 
 export function createSeedPayments(members: Member[]): PaymentActivity[] {
   return members

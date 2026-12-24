@@ -257,12 +257,16 @@ export function filterMembersForReminder(
   });
 }
 
+export const DEFAULT_WHATSAPP_TEMPLATE =
+  "Namaste {name}, your {gym_name} {plan} membership (ID: {member_id}) {timing}. Renewal fee: ₹{fee}. Visit the front desk or reply to renew. Thank you!";
+
 /**
  * Builds the pre-filled WhatsApp click-to-chat reminder message and URL.
  */
 export function buildWhatsAppReminderMessage(
   member: Member,
-  today: string = getTodayIST()
+  today: string = getTodayIST(),
+  options?: { template?: string; gymName?: string }
 ): string {
   const daysLeft = getDaysLeft(member.expiry_date, today);
   const timing =
@@ -272,16 +276,27 @@ export function buildWhatsAppReminderMessage(
       ? `expires in ${daysLeft} day${daysLeft === 1 ? "" : "s"} (${member.expiry_date})`
       : `expired on ${member.expiry_date}`;
 
-  return `Namaste ${member.name}, your Zeus Fitness ${member.plan} membership (ID: ${member.member_id}) ${timing}. Renewal fee: ₹${member.fee}. Visit the front desk or reply to renew. Thank you!`;
+  const template = options?.template?.trim() || DEFAULT_WHATSAPP_TEMPLATE;
+  const gymName = options?.gymName?.trim() || "Zeus Fitness";
+
+  return template
+    .replace(/\{name\}/g, member.name)
+    .replace(/\{gym_name\}/g, gymName)
+    .replace(/\{plan\}/g, member.plan)
+    .replace(/\{member_id\}/g, member.member_id)
+    .replace(/\{timing\}/g, timing)
+    .replace(/\{fee\}/g, String(member.fee))
+    .replace(/\{expiry_date\}/g, member.expiry_date);
 }
 
 export function buildWhatsAppLink(
   member: Member,
-  today: string = getTodayIST()
+  today: string = getTodayIST(),
+  options?: { template?: string; gymName?: string }
 ): string {
   const cleanPhone = String(member.phone || "").replace(/\D/g, "");
   if (!cleanPhone) return "";
-  const message = buildWhatsAppReminderMessage(member, today);
+  const message = buildWhatsAppReminderMessage(member, today, options);
   return `https://wa.me/${cleanPhone}?text=${encodeURIComponent(message)}`;
 }
 

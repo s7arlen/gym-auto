@@ -4,6 +4,7 @@ import {
   buildDailyReport,
   buildMemberRecord,
   buildWhatsAppLink,
+  buildWhatsAppReminderMessage,
   computeRenewalExpiry,
   filterMembersForReminder,
   formatDisplayDate,
@@ -197,5 +198,22 @@ describe("membership business rules", () => {
       "5 Jan 2026"
     );
     expect(formatDisplayDate("")).toBe("—");
+  });
+
+  it("renders custom WhatsApp templates with gym name and member placeholders", () => {
+    const member = buildMemberRecord({
+      name: "Kiran Rao",
+      phone: "9876543210",
+      plan: "Monthly",
+      fee: 1500,
+      start_date: "2026-12-01",
+      whatsapp_opt_in: true,
+    });
+    const msg = buildWhatsAppReminderMessage(member, "2026-12-30", {
+      gymName: "Titan Iron",
+      template: "Hi {name} from {gym_name}: {plan} {timing} - ₹{fee}",
+    });
+    expect(msg).toContain("Hi Kiran Rao from Titan Iron: Monthly expires in 2 days");
+    expect(msg).toContain("₹1500");
   });
 });

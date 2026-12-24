@@ -10,6 +10,7 @@ import React, {
 import {
   DEFAULT_SETTINGS,
   applyDemoPayment,
+  createSeedLogs,
   deleteDemoMember,
   fetchLiveApi,
   getInitialDemoState,
@@ -18,6 +19,8 @@ import {
 } from "@/lib/gymClient";
 import { buildWhatsAppLink, getTodayIST } from "@/lib/membership";
 import type {
+  ActivityCategory,
+  ActivityLogEntry,
   AppSettings,
   Member,
   OperatorRole,
@@ -33,11 +36,22 @@ const STORAGE_KEYS = {
   members: "zeus_fitness_members_v1",
   payments: "zeus_fitness_payments_v1",
   settings: "zeus_fitness_settings_v1",
+  logs: "zeus_fitness_logs_v1",
 };
+
+export interface WorkspaceBackup {
+  version: 1;
+  exportedAt: string;
+  members: Member[];
+  payments: PaymentActivity[];
+  logs: ActivityLogEntry[];
+  settings: AppSettings;
+}
 
 interface GymStoreContextValue {
   members: Member[];
   payments: PaymentActivity[];
+  activityLogs: ActivityLogEntry[];
   settings: AppSettings;
   hydrated: boolean;
   syncing: boolean;
@@ -47,6 +61,9 @@ interface GymStoreContextValue {
   registerMember: (input: RegisterMemberInput) => Promise<RegisterMemberResult>;
   updateMember: (input: UpdateMemberInput) => Promise<Member>;
   deleteMember: (memberId: string) => Promise<void>;
+  importMembers: (
+    imported: Member[]
+  ) => Promise<{ added: number; updated: number }>;
   recordPayment: (input: RecordPaymentInput) => Promise<RecordPaymentResult>;
   sendReminder: (member: Member) => Promise<{ whatsappUrl: string }>;
   sendBulkReminders: (
@@ -54,6 +71,8 @@ interface GymStoreContextValue {
   ) => Promise<{ count: number; whatsappUrls: string[] }>;
   updateSettings: (patch: Partial<AppSettings>) => void;
   resetDemoData: () => void;
+  restoreBackup: (backup: WorkspaceBackup) => void;
+  clearLogs: () => void;
   refreshLiveMembers: () => Promise<void>;
   checkN8nHealth: () => Promise<boolean>;
   clearSyncError: () => void;
@@ -61,9 +80,36 @@ interface GymStoreContextValue {
 
 const GymStoreContext = createContext<GymStoreContextValue | null>(null);
 
+function mergeSettings(
+  base: AppSettings,
+  patch?: Partial<AppSettings>
+): AppSettings {
+  if (!patch) return base;
+  return {
+    ...base,
+    ...patch,
+    defaultFees: {
+      ...base.defaultFees,
+      ...(patch.defaultFees ?? {}),
+    },
+    n8nEndpoints: {
+      ...base.n8nEndpoints,
+      ...(patch.n8nEndpoints ?? {}),
+    },
+    gymProfile: {
+      ...base.gymProfile,
+      ...(patch.gymProfile ?? {}),
+    },
+    staffAccounts: Array.isArray(patch.staffAccounts)
+      ? patch.staffAccounts
+      : base.staffAccounts,
+  };
+}
+
 export function GymStoreProvider({ children }: { children: React.ReactNode }) {
   const [members, setMembers] = useState<Member[]>([]);
   const [payments, setPayments] = useState<PaymentActivity[]>([]);
+  const [activityLogs, setActivityLogs] = useState<ActivityLogEntry[]>([]);
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
   const [hydrated, setHydrated] = useState(false);
   const [syncing, setSyncing] = useState(false);
@@ -78,32 +124,30 @@ export function GymStoreProvider({ children }: { children: React.ReactNode }) {
       const savedSettings = localStorage.getItem(STORAGE_KEYS.settings);
       if (savedSettings) {
         const parsed = JSON.parse(savedSettings) as Partial<AppSettings>;
-        setSettings({
-          ...DEFAULT_SETTINGS,
-          ...parsed,
-          defaultFees: {
-            ...DEFAULT_SETTINGS.defaultFees,
-            ...(parsed.defaultFees ?? {}),
-          },
-          n8nEndpoints: {
-            ...DEFAULT_SETTINGS.n8nEndpoints,
-            ...(parsed.n8nEndpoints ?? {}),
-          },
-        });
+        setSettings(mergeSettings(DEFAULT_SETTINGS, parsed));
       }
 
       const savedMembers = localStorage.getItem(STORAGE_KEYS.members);
       const savedPayments = localStorage.getItem(STORAGE_KEYS.payments);
+      const savedLogs = localStorage.getItem(STORAGE_KEYS.logs);
+
       if (savedMembers) {
         const parsedMembers = JSON.parse(savedMembers) as Member[];
         setMembers(parsedMembers);
         setPayments(
           savedPayments ? (JSON.parse(savedPayments) as PaymentActivity[]) : []
         );
+        setActivityLogs(
+          savedLogs
+            ? (JSON.parse(savedLogs) as ActivityLogEntry[])
+            : createSeedLogs(parsedMembers)
+        );
       } else {
         const initial = getInitialDemoState();
+        const seedLogs = createSeedLogs(initial.members);
         setMembers(initial.members);
         setPayments(initial.payments);
+        setActivityLogs(seedLogs);
         localStorage.setItem(
           STORAGE_KEYS.members,
           JSON.stringify(initial.members)
@@ -112,11 +156,13 @@ export function GymStoreProvider({ children }: { children: React.ReactNode }) {
           STORAGE_KEYS.payments,
           JSON.stringify(initial.payments)
         );
+        localStorage.setItem(STORAGE_KEYS.logs, JSON.stringify(seedLogs));
       }
     } catch {
       const initial = getInitialDemoState();
       setMembers(initial.members);
       setPayments(initial.payments);
+      setActivityLogs(createSeedLogs(initial.members));
     } finally {
       setHydrated(true);
     }
@@ -137,26 +183,46 @@ export function GymStoreProvider({ children }: { children: React.ReactNode }) {
     []
   );
 
+  const appendLog = useCallback(
+    (entry: {
+      category: ActivityCategory;
+      title: string;
+      detail: string;
+    }) => {
+      const logItem: ActivityLogEntry = {
+        id: `log-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        timestamp: new Date().toISOString(),
+        actorEmail:
+          sessionEmail ||
+          (settings.role === "owner"
+            ? "owner@zeusfitness.in"
+            : "desk@zeusfitness.in"),
+        actorRole: settings.role,
+        category: entry.category,
+        title: entry.title,
+        detail: entry.detail,
+      };
+      setActivityLogs((prev) => {
+        const next = [logItem, ...prev].slice(0, 100);
+        try {
+          localStorage.setItem(STORAGE_KEYS.logs, JSON.stringify(next));
+        } catch {
+          // Ignore storage errors
+        }
+        return next;
+      });
+    },
+    [sessionEmail, settings.role]
+  );
+
   const updateSettings = useCallback((patch: Partial<AppSettings>) => {
     setSettings((prev) => {
-      const next: AppSettings = {
-        ...prev,
-        ...patch,
-        defaultFees: {
-          ...prev.defaultFees,
-          ...(patch.defaultFees ?? {}),
-        },
-        n8nEndpoints: {
-          ...prev.n8nEndpoints,
-          ...(patch.n8nEndpoints ?? {}),
-        },
-      };
+      const next = mergeSettings(prev, patch);
       localStorage.setItem(STORAGE_KEYS.settings, JSON.stringify(next));
       return next;
     });
   }, []);
 
-  // Sync authenticated session role/email on mount
   useEffect(() => {
     let active = true;
     fetch("/api/auth/session")
@@ -222,7 +288,6 @@ export function GymStoreProvider({ children }: { children: React.ReactNode }) {
     }
   }, [settings.n8nEndpoints.membersPath]);
 
-  // Auto-hydrate live members whenever hydrated & mode is "live"
   useEffect(() => {
     if (!hydrated) return;
     if (settings.mode === "live") {
@@ -249,15 +314,26 @@ export function GymStoreProvider({ children }: { children: React.ReactNode }) {
             }),
           }
         );
+        appendLog({
+          category: "member",
+          title: `${liveRes.isUpdate ? "Updated" : "Registered"} · ${input.name}`,
+          detail: `${input.plan} · ₹${input.fee}`,
+        });
         await refreshLiveMembers().catch(() => undefined);
         return liveRes;
       }
 
       const { members: nextMembers, result } = upsertDemoMember(members, input);
       persistMembersAndPayments(nextMembers);
+      appendLog({
+        category: "member",
+        title: `${result.isUpdate ? "Updated" : "Registered"} · ${result.member.name}`,
+        detail: `${result.member.plan} · ₹${result.member.fee.toLocaleString("en-IN")}`,
+      });
       return result;
     },
     [
+      appendLog,
       members,
       persistMembersAndPayments,
       refreshLiveMembers,
@@ -283,13 +359,22 @@ export function GymStoreProvider({ children }: { children: React.ReactNode }) {
           }),
         });
         setMembers(nextMembers);
-        return updated;
+      } else {
+        persistMembersAndPayments(nextMembers);
       }
 
-      persistMembersAndPayments(nextMembers);
+      appendLog({
+        category: "member",
+        title:
+          input.frozen !== undefined
+            ? `${input.frozen ? "Paused" : "Resumed"} · ${updated.name}`
+            : `Edited · ${updated.name}`,
+        detail: `${updated.plan} · Exp ${updated.expiry_date}`,
+      });
       return updated;
     },
     [
+      appendLog,
       members,
       persistMembersAndPayments,
       settings.mode,
@@ -299,6 +384,7 @@ export function GymStoreProvider({ children }: { children: React.ReactNode }) {
 
   const deleteMember = useCallback(
     async (memberId: string): Promise<void> => {
+      const target = members.find((m) => m.member_id === memberId);
       const nextMembers = deleteDemoMember(members, memberId);
       if (settings.mode === "live") {
         await fetchLiveApi("/api/gym/register", {
@@ -310,16 +396,61 @@ export function GymStoreProvider({ children }: { children: React.ReactNode }) {
           }),
         });
         setMembers(nextMembers);
-        return;
+      } else {
+        persistMembersAndPayments(nextMembers);
       }
-      persistMembersAndPayments(nextMembers);
+
+      appendLog({
+        category: "member",
+        title: `Removed · ${target?.name || memberId}`,
+        detail: `ID ${memberId}`,
+      });
     },
     [
+      appendLog,
       members,
       persistMembersAndPayments,
       settings.mode,
       settings.n8nEndpoints.registerPath,
     ]
+  );
+
+  const importMembers = useCallback(
+    async (
+      imported: Member[]
+    ): Promise<{ added: number; updated: number }> => {
+      let added = 0;
+      let updated = 0;
+      const byPhone = new Map<string, Member>();
+      for (const m of members) {
+        byPhone.set(m.phone, m);
+      }
+
+      for (const row of imported) {
+        const existing = byPhone.get(row.phone);
+        if (existing) {
+          updated += 1;
+          byPhone.set(row.phone, {
+            ...existing,
+            ...row,
+            member_id: existing.member_id,
+          });
+        } else {
+          added += 1;
+          byPhone.set(row.phone, row);
+        }
+      }
+
+      const nextMembers = Array.from(byPhone.values());
+      persistMembersAndPayments(nextMembers);
+      appendLog({
+        category: "system",
+        title: `CSV Import · ${added + updated} members`,
+        detail: `${added} added, ${updated} updated`,
+      });
+      return { added, updated };
+    },
+    [appendLog, members, persistMembersAndPayments]
   );
 
   const recordPayment = useCallback(
@@ -351,7 +482,12 @@ export function GymStoreProvider({ children }: { children: React.ReactNode }) {
             paid_at: today,
             new_expiry: liveRes.member.expiry_date,
           };
-          setPayments((prev) => [activity, ...prev].slice(0, 25));
+          setPayments((prev) => [activity, ...prev].slice(0, 50));
+          appendLog({
+            category: "payment",
+            title: `Payment · ${liveRes.member.name}`,
+            detail: `₹${Math.round(input.amount).toLocaleString("en-IN")} via ${input.mode}`,
+          });
         }
         await refreshLiveMembers().catch(() => undefined);
         return liveRes;
@@ -363,11 +499,20 @@ export function GymStoreProvider({ children }: { children: React.ReactNode }) {
       );
       const nextPayments = result.duplicateRef
         ? payments
-        : [activity, ...payments].slice(0, 25);
+        : [activity, ...payments].slice(0, 50);
       persistMembersAndPayments(nextMembers, nextPayments);
+
+      if (!result.duplicateRef) {
+        appendLog({
+          category: "payment",
+          title: `Payment · ${result.member.name}`,
+          detail: `₹${activity.amount.toLocaleString("en-IN")} via ${activity.mode}`,
+        });
+      }
       return result;
     },
     [
+      appendLog,
       members,
       payments,
       persistMembersAndPayments,
@@ -380,7 +525,10 @@ export function GymStoreProvider({ children }: { children: React.ReactNode }) {
   const sendReminder = useCallback(
     async (member: Member): Promise<{ whatsappUrl: string }> => {
       const today = getTodayIST();
-      const whatsappUrl = buildWhatsAppLink(member, today);
+      const whatsappUrl = buildWhatsAppLink(member, today, {
+        template: settings.whatsappTemplate,
+        gymName: settings.gymProfile.name,
+      });
 
       if (settings.mode === "live") {
         await fetchLiveApi("/api/gym/remind", {
@@ -394,23 +542,31 @@ export function GymStoreProvider({ children }: { children: React.ReactNode }) {
           }),
         });
         await refreshLiveMembers().catch(() => undefined);
-        return { whatsappUrl };
+      } else {
+        const nextMembers = members.map((m) =>
+          m.member_id === member.member_id
+            ? { ...m, last_reminder_date: today }
+            : m
+        );
+        persistMembersAndPayments(nextMembers);
       }
 
-      const nextMembers = members.map((m) =>
-        m.member_id === member.member_id
-          ? { ...m, last_reminder_date: today }
-          : m
-      );
-      persistMembersAndPayments(nextMembers);
+      appendLog({
+        category: "reminder",
+        title: `WhatsApp reminder · ${member.name}`,
+        detail: `${member.plan} · Exp ${member.expiry_date}`,
+      });
       return { whatsappUrl };
     },
     [
+      appendLog,
       members,
       persistMembersAndPayments,
       refreshLiveMembers,
+      settings.gymProfile.name,
       settings.mode,
       settings.n8nEndpoints.remindPath,
+      settings.whatsappTemplate,
     ]
   );
 
@@ -420,7 +576,12 @@ export function GymStoreProvider({ children }: { children: React.ReactNode }) {
     ): Promise<{ count: number; whatsappUrls: string[] }> => {
       const today = getTodayIST();
       const whatsappUrls = targets
-        .map((m) => buildWhatsAppLink(m, today))
+        .map((m) =>
+          buildWhatsAppLink(m, today, {
+            template: settings.whatsappTemplate,
+            gymName: settings.gymProfile.name,
+          })
+        )
         .filter(Boolean);
 
       if (settings.mode === "live") {
@@ -437,35 +598,67 @@ export function GymStoreProvider({ children }: { children: React.ReactNode }) {
           });
         }
         await refreshLiveMembers().catch(() => undefined);
-        return { count: targets.length, whatsappUrls };
+      } else {
+        const ids = new Set(targets.map((m) => m.member_id));
+        const nextMembers = members.map((m) =>
+          ids.has(m.member_id) ? { ...m, last_reminder_date: today } : m
+        );
+        persistMembersAndPayments(nextMembers);
       }
 
-      const ids = new Set(targets.map((m) => m.member_id));
-      const nextMembers = members.map((m) =>
-        ids.has(m.member_id) ? { ...m, last_reminder_date: today } : m
-      );
-      persistMembersAndPayments(nextMembers);
+      appendLog({
+        category: "reminder",
+        title: `Bulk reminders · ${targets.length} members`,
+        detail: targets.map((m) => m.name).slice(0, 4).join(", "),
+      });
       return { count: targets.length, whatsappUrls };
     },
     [
+      appendLog,
       members,
       persistMembersAndPayments,
       refreshLiveMembers,
+      settings.gymProfile.name,
       settings.mode,
       settings.n8nEndpoints.remindPath,
+      settings.whatsappTemplate,
     ]
   );
 
   const resetDemoData = useCallback(() => {
     const initial = getInitialDemoState();
+    const seedLogs = createSeedLogs(initial.members);
     persistMembersAndPayments(initial.members, initial.payments);
+    setActivityLogs(seedLogs);
+    localStorage.setItem(STORAGE_KEYS.logs, JSON.stringify(seedLogs));
   }, [persistMembersAndPayments]);
+
+  const restoreBackup = useCallback(
+    (backup: WorkspaceBackup) => {
+      persistMembersAndPayments(backup.members, backup.payments);
+      setActivityLogs(backup.logs);
+      localStorage.setItem(STORAGE_KEYS.logs, JSON.stringify(backup.logs));
+      updateSettings(backup.settings);
+      appendLog({
+        category: "system",
+        title: "Workspace restored from backup",
+        detail: `${backup.members.length} members, ${backup.payments.length} payments`,
+      });
+    },
+    [appendLog, persistMembersAndPayments, updateSettings]
+  );
+
+  const clearLogs = useCallback(() => {
+    setActivityLogs([]);
+    localStorage.setItem(STORAGE_KEYS.logs, JSON.stringify([]));
+  }, []);
 
   return (
     <GymStoreContext.Provider
       value={{
         members,
         payments,
+        activityLogs,
         settings,
         hydrated,
         syncing,
@@ -475,11 +668,14 @@ export function GymStoreProvider({ children }: { children: React.ReactNode }) {
         registerMember,
         updateMember,
         deleteMember,
+        importMembers,
         recordPayment,
         sendReminder,
         sendBulkReminders,
         updateSettings,
         resetDemoData,
+        restoreBackup,
+        clearLogs,
         refreshLiveMembers,
         checkN8nHealth,
         clearSyncError,

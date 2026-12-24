@@ -12,6 +12,7 @@ import {
   Menu,
   RefreshCw,
   Settings,
+  ShieldCheck,
   UserPlus,
   Users,
   X,
@@ -24,6 +25,7 @@ const NAV_ITEMS = [
   { href: "/members", label: "Members", icon: Users, ownerOnly: false },
   { href: "/register", label: "New Member", icon: UserPlus, ownerOnly: false },
   { href: "/payments", label: "Payments", icon: CreditCard, ownerOnly: false },
+  { href: "/admin", label: "Admin", icon: ShieldCheck, ownerOnly: true },
   { href: "/settings", label: "Settings", icon: Settings, ownerOnly: true },
 ] as const;
 
@@ -77,7 +79,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <Dumbbell className="h-[18px] w-[18px]" />
           </div>
           <span className="font-display text-[1.2rem] font-bold tracking-[-0.02em] text-[var(--color-text-primary)]">
-            Zeus Fitness
+            {settings.gymProfile?.name || "Zeus Fitness"}
           </span>
         </Link>
 
@@ -118,7 +120,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
             <div>
               <div className="font-display text-[1.2rem] font-bold tracking-[-0.02em] leading-none text-[var(--color-text-primary)]">
-                Zeus Fitness
+                {settings.gymProfile?.name || "Zeus Fitness"}
               </div>
               <div className="mt-1 text-xs font-medium text-[var(--color-text-secondary)]">
                 {settings.role === "owner" ? "Owner Workspace" : "Front Desk"}

@@ -1,13 +1,18 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
+  AlertTriangle,
   Calendar,
   CheckCircle2,
   CreditCard,
   MessageCircle,
+  PauseCircle,
+  Pencil,
   Phone,
+  PlayCircle,
   ShieldCheck,
+  Trash2,
   X,
 } from "lucide-react";
 import {
@@ -17,7 +22,14 @@ import {
   getMemberLifecycleStatus,
   getTodayIST,
 } from "@/lib/membership";
-import type { Member } from "@/types/gym";
+import type { Member, MembershipPlan, UpdateMemberInput } from "@/types/gym";
+
+const PLANS: MembershipPlan[] = [
+  "Monthly",
+  "Quarterly",
+  "Half-yearly",
+  "Yearly",
+];
 
 export function MemberDetailSheet({
   member,
@@ -25,15 +37,47 @@ export function MemberDetailSheet({
   onClose,
   onRecordPayment,
   onSendReminder,
+  onUpdateMember,
+  onDeleteMember,
 }: {
   member: Member | null;
   reminderWindowDays: number;
   onClose: () => void;
   onRecordPayment: (member: Member) => void;
   onSendReminder: (member: Member) => Promise<{ whatsappUrl: string }>;
+  onUpdateMember?: (input: UpdateMemberInput) => Promise<Member>;
+  onDeleteMember?: (memberId: string) => Promise<void>;
 }) {
   const [reminding, setReminding] = useState(false);
   const [reminderNotice, setReminderNotice] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  const [editName, setEditName] = useState("");
+  const [editPhone, setEditPhone] = useState("");
+  const [editPlan, setEditPlan] = useState<MembershipPlan>("Monthly");
+  const [editFee, setEditFee] = useState("");
+  const [editExpiry, setEditExpiry] = useState("");
+  const [editOptIn, setEditOptIn] = useState(true);
+  const [editNotes, setEditNotes] = useState("");
+
+  useEffect(() => {
+    if (member) {
+      setEditing(false);
+      setConfirmDelete(false);
+      setReminderNotice(null);
+      setActionError(null);
+      setEditName(member.name);
+      setEditPhone(member.phone.replace(/^91/, ""));
+      setEditPlan(member.plan);
+      setEditFee(String(member.fee));
+      setEditExpiry(member.expiry_date);
+      setEditOptIn(member.whatsapp_opt_in);
+      setEditNotes(member.notes ?? "");
+    }
+  }, [member]);
 
   if (!member) return null;
 
@@ -46,6 +90,13 @@ export function MemberDetailSheet({
   );
 
   const handleWhatsApp = async () => {
+    if (!member.whatsapp_opt_in) {
+      setActionError(
+        "Member has opted out of WhatsApp reminders. Enable opt-in in Edit first."
+      );
+      return;
+    }
+    setActionError(null);
     setReminding(true);
     setReminderNotice(null);
     try {
@@ -59,6 +110,69 @@ export function MemberDetailSheet({
     }
   };
 
+  const handleSaveEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!onUpdateMember) return;
+    setActionError(null);
+    setSaving(true);
+    try {
+      await onUpdateMember({
+        member_id: member.member_id,
+        name: editName,
+        phone: editPhone,
+        plan: editPlan,
+        fee: Number(editFee),
+        expiry_date: editExpiry,
+        whatsapp_opt_in: editOptIn,
+        notes: editNotes,
+      });
+      setEditing(false);
+      setReminderNotice("Member details updated.");
+    } catch (err) {
+      setActionError(
+        err instanceof Error ? err.message : "Could not save changes."
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleToggleFreeze = async () => {
+    if (!onUpdateMember) return;
+    setActionError(null);
+    setSaving(true);
+    try {
+      await onUpdateMember({
+        member_id: member.member_id,
+        frozen: !member.frozen,
+      });
+      setReminderNotice(
+        !member.frozen ? "Membership paused." : "Membership resumed."
+      );
+    } catch (err) {
+      setActionError(
+        err instanceof Error ? err.message : "Could not update freeze status."
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!onDeleteMember) return;
+    setActionError(null);
+    setSaving(true);
+    try {
+      await onDeleteMember(member.member_id);
+      onClose();
+    } catch (err) {
+      setActionError(
+        err instanceof Error ? err.message : "Could not delete member."
+      );
+      setSaving(false);
+    }
+  };
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-end justify-center bg-[#191D23]/55 backdrop-blur-sm lg:items-center lg:p-4"
@@ -69,7 +183,7 @@ export function MemberDetailSheet({
         aria-modal="true"
         aria-label={`Member details for ${member.name}`}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-lg rounded-t-[28px] ms-glass-shell p-5 pb-8 lg:rounded-[28px] lg:p-6"
+        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-[28px] ms-glass-shell p-5 pb-8 lg:rounded-[28px] lg:p-6"
       >
         <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-[var(--color-border)] lg:hidden" />
 
@@ -79,13 +193,16 @@ export function MemberDetailSheet({
               <span className="rounded-full bg-[var(--color-elevated)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--color-text-secondary)]">
                 {member.member_id}
               </span>
+              {member.frozen && (
+                <span className="ms-badge ms-badge--warning">Paused</span>
+              )}
               <span
                 className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
                   lifecycle === "active"
-                    ? "bg-[#2D8A56]/15 text-[#2D8A56] dark:text-[#6ee7a8]"
+                    ? "bg-[#2D8A56]/15 text-[var(--color-success)]"
                     : lifecycle === "expiring_soon"
-                    ? "bg-[#C4841D]/15 text-[#9a6510] dark:text-[#fbbf24]"
-                    : "bg-[#C0392B]/15 text-[#C0392B] dark:text-[#f28b82]"
+                    ? "bg-[#C4841D]/15 text-[var(--color-warning)]"
+                    : "bg-[#C0392B]/15 text-[var(--color-error)]"
                 }`}
               >
                 {daysLeft === 0
@@ -104,115 +221,324 @@ export function MemberDetailSheet({
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close member details"
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--color-elevated)] text-[var(--color-text-secondary)] transition hover:text-[var(--color-text-primary)]"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-
-        <div className="mt-5 grid grid-cols-2 gap-3">
-          <div className="rounded-[16px] bg-[var(--color-elevated)]/85 p-3.5">
-            <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--color-accent)]">
-              <Calendar className="h-3.5 w-3.5" />
-              Expiry Date
-            </div>
-            <div className="mt-1 font-display text-base font-bold text-[var(--color-text-primary)] tabular-nums">
-              {formatDisplayDate(member.expiry_date, { includeYear: true })}
-            </div>
-            <div className="mt-0.5 text-xs text-[var(--color-text-secondary)]">
-              {member.plan} ({member.plan_months} mo)
-            </div>
-          </div>
-
-          <div
-            className={`rounded-[16px] p-3.5 ${
-              member.payment_status === "Paid"
-                ? "bg-[#2D8A56]/12 dark:bg-[#2D8A56]/20"
-                : "bg-[#C0392B]/12 dark:bg-[#C0392B]/20"
-            }`}
-          >
-            <div
-              className={`flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider ${
-                member.payment_status === "Paid"
-                  ? "text-[#2D8A56] dark:text-[#6ee7a8]"
-                  : "text-[#C0392B] dark:text-[#f28b82]"
-              }`}
+          <div className="flex items-center gap-1.5">
+            {onUpdateMember && (
+              <button
+                type="button"
+                onClick={() => {
+                  setEditing((v) => !v);
+                  setConfirmDelete(false);
+                  setActionError(null);
+                }}
+                aria-label={editing ? "Cancel edit" : "Edit member"}
+                className={`flex h-9 items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition ${
+                  editing
+                    ? "bg-[var(--color-accent-strong)] text-[var(--on-strong)]"
+                    : "bg-[var(--color-elevated)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+                }`}
+              >
+                <Pencil className="h-3.5 w-3.5" />
+                {editing ? "View" : "Edit"}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close member details"
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--color-elevated)] text-[var(--color-text-secondary)] transition hover:text-[var(--color-text-primary)]"
             >
-              <CreditCard className="h-3.5 w-3.5" />
-              Payment
-            </div>
-            <div className="mt-1 font-display text-base font-bold text-[var(--color-text-primary)] tabular-nums">
-              ₹{member.fee.toLocaleString("en-IN")} • {member.payment_status}
-            </div>
-            <div className="mt-0.5 text-xs text-[var(--color-text-secondary)]">
-              {member.last_payment_date
-                ? `Paid ${formatDisplayDate(member.last_payment_date, { includeYear: true })}`
-                : "Awaiting payment"}
-            </div>
+              <X className="h-4 w-4" />
+            </button>
           </div>
         </div>
 
-        <div className="mt-3 rounded-[16px] border border-[var(--color-border)]/70 bg-[var(--field-bg)] p-3.5 text-xs text-[var(--color-text-secondary)]">
-          <div className="flex items-center justify-between py-1">
-            <span>Start Date</span>
-            <span className="font-semibold text-[var(--color-text-primary)] tabular-nums">
-              {formatDisplayDate(member.start_date, { includeYear: true })}
-            </span>
-          </div>
-          <div className="flex items-center justify-between py-1">
-            <span>Last Reminder</span>
-            <span className="font-semibold text-[var(--color-text-primary)] tabular-nums">
-              {member.last_reminder_date
-                ? formatDisplayDate(member.last_reminder_date, { includeYear: true })
-                : "Never sent"}
-            </span>
-          </div>
-          <div className="flex items-center justify-between py-1">
-            <span>Payment Ref</span>
-            <span className="font-mono text-[11px] font-semibold text-[var(--color-text-primary)]">
-              {member.last_payment_ref || "—"}
-            </span>
-          </div>
-          <div className="flex items-center justify-between py-1">
-            <span>WhatsApp Updates</span>
-            <span className="inline-flex items-center gap-1 font-semibold text-[var(--color-text-primary)]">
-              <ShieldCheck className="h-3.5 w-3.5 text-[#2D8A56]" />
-              {member.whatsapp_opt_in ? "Enabled" : "Disabled"}
-            </span>
-          </div>
-        </div>
-
-        {reminderNotice && (
-          <div className="mt-3 flex items-center gap-2 rounded-[16px] bg-[#2D8A56]/15 px-3.5 py-2.5 text-xs font-semibold text-[#2D8A56] dark:text-[#6ee7a8]">
-            <CheckCircle2 className="h-4 w-4 shrink-0" />
-            {reminderNotice}
+        {actionError && (
+          <div className="mt-3 flex items-center gap-2 rounded-[14px] border border-[var(--color-error)]/40 bg-[#C0392B]/12 px-3.5 py-2.5 text-xs font-semibold text-[var(--color-error)]">
+            <AlertTriangle className="h-4 w-4 shrink-0" />
+            <span>{actionError}</span>
           </div>
         )}
 
-        <div className="mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-          <button
-            type="button"
-            disabled={reminding}
-            onClick={handleWhatsApp}
-            className="ms-btn-secondary flex items-center justify-center gap-2 px-4 py-3 text-sm font-semibold disabled:opacity-60"
-          >
-            <MessageCircle className="h-4 w-4 text-[var(--color-accent)]" />
-            {reminding ? "Opening WhatsApp..." : "WhatsApp Reminder"}
-          </button>
+        {editing ? (
+          <form onSubmit={handleSaveEdit} className="mt-4 space-y-3.5">
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-[var(--color-text-secondary)]">
+                Full Name
+              </label>
+              <input
+                type="text"
+                required
+                value={editName}
+                onChange={(e) => setEditName(e.target.value)}
+                className="ms-field h-11 w-full px-3.5 text-sm font-medium"
+              />
+            </div>
 
-          <button
-            type="button"
-            onClick={() => onRecordPayment(member)}
-            className="ms-btn-primary flex items-center justify-center gap-2 px-4 py-3 text-sm font-semibold"
-          >
-            <CreditCard className="h-4 w-4" />
-            Record Payment
-          </button>
-        </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-[var(--color-text-secondary)]">
+                WhatsApp Number
+              </label>
+              <input
+                type="tel"
+                required
+                value={editPhone}
+                onChange={(e) => setEditPhone(e.target.value)}
+                className="ms-field h-11 w-full px-3.5 text-sm font-medium"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-[var(--color-text-secondary)]">
+                Plan
+              </label>
+              <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+                {PLANS.map((p) => (
+                  <button
+                    key={p}
+                    type="button"
+                    onClick={() => setEditPlan(p)}
+                    className={`rounded-full py-2 text-xs font-semibold transition ${
+                      editPlan === p
+                        ? "bg-[var(--color-accent-strong)] text-[var(--on-strong)]"
+                        : "ms-btn-secondary"
+                    }`}
+                  >
+                    {p}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[var(--color-text-secondary)]">
+                  Fee (₹)
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  required
+                  value={editFee}
+                  onChange={(e) => setEditFee(e.target.value)}
+                  className="ms-field h-11 w-full px-3.5 text-sm font-semibold"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[var(--color-text-secondary)]">
+                  Expiry Date
+                </label>
+                <input
+                  type="date"
+                  required
+                  value={editExpiry}
+                  onChange={(e) => setEditExpiry(e.target.value)}
+                  className="ms-field h-11 w-full px-3.5 text-sm"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-[var(--color-text-secondary)]">
+                Notes
+              </label>
+              <textarea
+                rows={2}
+                value={editNotes}
+                onChange={(e) => setEditNotes(e.target.value)}
+                placeholder="Trainer goal, injury note, or payment note..."
+                className="ms-field w-full px-3.5 py-2.5 text-xs"
+              />
+            </div>
+
+            <label className="flex cursor-pointer items-center gap-2.5 rounded-[14px] border border-[var(--color-border)]/70 bg-[var(--field-bg)] px-3.5 py-2.5 text-xs">
+              <input
+                type="checkbox"
+                checked={editOptIn}
+                onChange={(e) => setEditOptIn(e.target.checked)}
+                className="h-4 w-4 accent-[var(--color-accent)]"
+              />
+              <span className="font-semibold text-[var(--color-text-primary)]">
+                WhatsApp renewal reminders opted in
+              </span>
+            </label>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+              {onDeleteMember && (
+                <div>
+                  {confirmDelete ? (
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={handleDelete}
+                      className="inline-flex items-center gap-1.5 rounded-full bg-[var(--color-error)] px-4 py-2 text-xs font-semibold text-white"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      Confirm Delete
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDelete(true)}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-[var(--color-error)]/30 bg-[#C0392B]/10 px-4 py-2 text-xs font-semibold text-[var(--color-error)]"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      Delete
+                    </button>
+                  )}
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={saving}
+                className="ms-btn-primary ml-auto px-6 py-2.5 text-xs font-semibold disabled:opacity-60"
+              >
+                {saving ? "Saving..." : "Save Changes"}
+              </button>
+            </div>
+          </form>
+        ) : (
+          <>
+            <div className="mt-5 grid grid-cols-2 gap-3">
+              <div className="rounded-[16px] bg-[var(--color-elevated)]/85 p-3.5">
+                <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--color-accent)]">
+                  <Calendar className="h-3.5 w-3.5" />
+                  Expiry Date
+                </div>
+                <div className="mt-1 font-display text-base font-bold text-[var(--color-text-primary)] tabular-nums">
+                  {formatDisplayDate(member.expiry_date, { includeYear: true })}
+                </div>
+                <div className="mt-0.5 text-xs text-[var(--color-text-secondary)]">
+                  {member.plan} ({member.plan_months} mo)
+                </div>
+              </div>
+
+              <div
+                className={`rounded-[16px] p-3.5 ${
+                  member.payment_status === "Paid"
+                    ? "bg-[#2D8A56]/12 dark:bg-[#2D8A56]/20"
+                    : "bg-[#C0392B]/12 dark:bg-[#C0392B]/20"
+                }`}
+              >
+                <div
+                  className={`flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider ${
+                    member.payment_status === "Paid"
+                      ? "text-[var(--color-success)]"
+                      : "text-[var(--color-error)]"
+                  }`}
+                >
+                  <CreditCard className="h-3.5 w-3.5" />
+                  Payment
+                </div>
+                <div className="mt-1 font-display text-base font-bold text-[var(--color-text-primary)] tabular-nums">
+                  ₹{member.fee.toLocaleString("en-IN")} · {member.payment_status}
+                </div>
+                <div className="mt-0.5 text-xs text-[var(--color-text-secondary)]">
+                  {member.last_payment_date
+                    ? `Paid ${formatDisplayDate(member.last_payment_date, {
+                        includeYear: true,
+                      })}`
+                    : "Awaiting payment"}
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-3 rounded-[16px] border border-[var(--color-border)]/70 bg-[var(--field-bg)] p-3.5 text-xs text-[var(--color-text-secondary)]">
+              <div className="flex items-center justify-between py-1">
+                <span>Start Date</span>
+                <span className="font-semibold text-[var(--color-text-primary)] tabular-nums">
+                  {formatDisplayDate(member.start_date, { includeYear: true })}
+                </span>
+              </div>
+              <div className="flex items-center justify-between py-1">
+                <span>Last Reminder</span>
+                <span className="font-semibold text-[var(--color-text-primary)] tabular-nums">
+                  {member.last_reminder_date
+                    ? formatDisplayDate(member.last_reminder_date, {
+                        includeYear: true,
+                      })
+                    : "Never sent"}
+                </span>
+              </div>
+              <div className="flex items-center justify-between py-1">
+                <span>Payment Ref</span>
+                <span className="font-mono text-[11px] font-semibold text-[var(--color-text-primary)]">
+                  {member.last_payment_ref || "—"}
+                </span>
+              </div>
+              <div className="flex items-center justify-between py-1">
+                <span>WhatsApp Updates</span>
+                <span className="inline-flex items-center gap-1 font-semibold text-[var(--color-text-primary)]">
+                  <ShieldCheck
+                    className={`h-3.5 w-3.5 ${
+                      member.whatsapp_opt_in
+                        ? "text-[var(--color-success)]"
+                        : "text-[var(--color-warning)]"
+                    }`}
+                  />
+                  {member.whatsapp_opt_in ? "Enabled" : "Opted out"}
+                </span>
+              </div>
+              {member.notes && (
+                <div className="mt-1.5 border-t border-[var(--color-border)]/50 pt-2 text-[11px]">
+                  <span className="font-semibold text-[var(--color-text-primary)]">
+                    Note:
+                  </span>{" "}
+                  {member.notes}
+                </div>
+              )}
+            </div>
+
+            {reminderNotice && (
+              <div className="mt-3 flex items-center gap-2 rounded-[16px] bg-[#2D8A56]/15 px-3.5 py-2.5 text-xs font-semibold text-[var(--color-success)]">
+                <CheckCircle2 className="h-4 w-4 shrink-0" />
+                {reminderNotice}
+              </div>
+            )}
+
+            <div className="mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              <button
+                type="button"
+                disabled={reminding}
+                onClick={handleWhatsApp}
+                className="ms-btn-secondary flex items-center justify-center gap-2 px-4 py-3 text-sm font-semibold disabled:opacity-60"
+              >
+                <MessageCircle className="h-4 w-4 text-[var(--color-accent)]" />
+                {reminding ? "Opening WhatsApp..." : "WhatsApp Reminder"}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onRecordPayment(member)}
+                className="ms-btn-primary flex items-center justify-center gap-2 px-4 py-3 text-sm font-semibold"
+              >
+                <CreditCard className="h-4 w-4" />
+                Record Payment
+              </button>
+            </div>
+
+            {onUpdateMember && (
+              <button
+                type="button"
+                disabled={saving}
+                onClick={handleToggleFreeze}
+                className="mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-full py-2 text-xs font-semibold text-[var(--color-text-secondary)] transition hover:bg-[var(--color-elevated)] hover:text-[var(--color-text-primary)]"
+              >
+                {member.frozen ? (
+                  <>
+                    <PlayCircle className="h-3.5 w-3.5" />
+                    Resume Membership
+                  </>
+                ) : (
+                  <>
+                    <PauseCircle className="h-3.5 w-3.5" />
+                    Pause / Freeze Membership
+                  </>
+                )}
+              </button>
+            )}
+          </>
+        )}
       </div>
     </div>
   );

@@ -1,69 +1,147 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
-  Bell,
+  AlertTriangle,
   CreditCard,
   Dumbbell,
   Home,
-  LogIn,
-  Plus,
+  LogOut,
+  Menu,
+  RefreshCw,
   Settings,
   UserPlus,
   Users,
+  X,
 } from "lucide-react";
 import { useGymStore } from "@/components/GymStoreProvider";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { buildDailyReport, getTodayIST } from "@/lib/membership";
 
 const NAV_ITEMS = [
-  { href: "/", label: "Home", desktopLabel: "Dashboard", icon: Home },
-  { href: "/members", label: "Members", desktopLabel: "Members", icon: Users },
-  { href: "/register", label: "Add", desktopLabel: "New Member", icon: UserPlus },
-  { href: "/payments", label: "Pay", desktopLabel: "Payments", icon: CreditCard },
-  { href: "/settings", label: "Settings", desktopLabel: "Settings", icon: Settings },
+  { href: "/", label: "Dashboard", icon: Home, ownerOnly: false },
+  { href: "/members", label: "Members", icon: Users, ownerOnly: false },
+  { href: "/register", label: "New Member", icon: UserPlus, ownerOnly: false },
+  { href: "/payments", label: "Payments", icon: CreditCard, ownerOnly: false },
+  { href: "/settings", label: "Settings", icon: Settings, ownerOnly: true },
 ] as const;
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const { members, settings } = useGymStore();
+  const router = useRouter();
+  const {
+    settings,
+    sessionEmail,
+    syncing,
+    syncError,
+    refreshLiveMembers,
+    clearSyncError,
+  } = useGymStore();
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
 
-  const summary = useMemo(
-    () => buildDailyReport(members, getTodayIST(), settings.reminderWindowDays),
-    [members, settings.reminderWindowDays]
+  useEffect(() => {
+    setDrawerOpen(false);
+  }, [pathname]);
+
+  const visibleNavItems = useMemo(
+    () =>
+      NAV_ITEMS.filter(
+        (item) => !item.ownerOnly || settings.role === "owner"
+      ),
+    [settings.role]
   );
 
-  const urgentCount = summary.expiringSoonCount + summary.pendingCount;
+  const handleSignOut = async () => {
+    setSigningOut(true);
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+    } finally {
+      setSigningOut(false);
+      router.push("/login");
+      router.refresh();
+    }
+  };
 
   if (pathname === "/login" || pathname.startsWith("/login/")) {
     return <div className="relative z-10 min-h-screen">{children}</div>;
   }
 
   return (
-    <div className="relative z-10 min-h-screen text-[var(--color-text-primary)] lg:flex">
-      {/* Desktop Floating Frosted Glass Sidebar (>=1024px) */}
-      <aside className="hidden lg:flex lg:w-[17rem] lg:flex-col lg:fixed lg:inset-y-4 lg:left-4 lg:z-30 rounded-[28px] ms-glass-strong">
-        <div className="flex items-center justify-between px-5 pt-6 pb-4">
+    <div className="relative z-10 min-h-screen text-[var(--color-text-primary)] min-[901px]:flex">
+      {/* Mobile Fixed Top Header (<901px, MedSync .ms-mobile-header) */}
+      <header className="fixed inset-x-0 top-0 z-40 flex h-16 items-center justify-between border-b border-[var(--glass-border)] bg-[var(--glass-strong)] px-4 backdrop-blur-xl min-[901px]:hidden">
+        <Link href="/" className="flex items-center gap-2.5">
+          <div className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-[var(--color-accent-strong)] text-[var(--on-strong)]">
+            <Dumbbell className="h-[18px] w-[18px]" />
+          </div>
+          <span className="font-display text-[1.2rem] font-bold tracking-[-0.02em] text-[var(--color-text-primary)]">
+            Zeus Fitness
+          </span>
+        </Link>
+
+        <div className="flex items-center gap-1.5">
+          <ThemeToggle variant="ghost" />
+          <button
+            type="button"
+            onClick={() => setDrawerOpen(true)}
+            aria-label="Open navigation menu"
+            aria-expanded={drawerOpen}
+            className="flex h-11 w-11 items-center justify-center rounded-[14px] text-[var(--color-text-primary)] transition hover:bg-[var(--color-elevated)] active:scale-95"
+          >
+            <Menu className="h-5 w-5" />
+          </button>
+        </div>
+      </header>
+
+      {/* Mobile Drawer Backdrop */}
+      {drawerOpen && (
+        <div
+          aria-hidden="true"
+          onClick={() => setDrawerOpen(false)}
+          className="fixed inset-0 z-50 bg-[#0f1722]/45 backdrop-blur-xs min-[901px]:hidden"
+        />
+      )}
+
+      {/* Sidebar (Sticky Glass Rail on Desktop >=901px, Slide-Over Drawer on Mobile) */}
+      <aside
+        aria-label="Primary Navigation"
+        className={`fixed inset-y-0 left-0 z-[60] flex w-[276px] shrink-0 flex-col border-r border-[var(--glass-border)] bg-[var(--glass-strong)] px-4 py-6 backdrop-blur-xl transition-transform duration-250 ease-out min-[901px]:sticky min-[901px]:top-4 min-[901px]:my-4 min-[901px]:ml-4 min-[901px]:h-[calc(100vh-32px)] min-[901px]:translate-x-0 min-[901px]:rounded-[32px] min-[901px]:border min-[901px]:shadow-[var(--shadow-lg)] ${
+          drawerOpen ? "translate-x-0" : "-translate-x-full"
+        }`}
+      >
+        <div className="mb-4 flex items-center justify-between border-b border-[var(--color-border)]/70 px-2 pb-5">
           <Link href="/" className="flex items-center gap-2.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-[13px] bg-[var(--color-accent-strong)] text-[var(--on-strong)] shadow-[var(--shadow-sm)]">
-              <Dumbbell className="h-4 w-4" />
+            <div className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-[var(--color-accent-strong)] text-[var(--on-strong)]">
+              <Dumbbell className="h-[18px] w-[18px]" />
             </div>
             <div>
-              <div className="font-display text-[17px] font-bold tracking-[-0.02em] leading-none text-[var(--color-text-primary)]">
+              <div className="font-display text-[1.2rem] font-bold tracking-[-0.02em] leading-none text-[var(--color-text-primary)]">
                 Zeus Fitness
               </div>
-              <div className="mt-1 text-[11px] font-medium text-[var(--color-text-secondary)]">
-                Member Portal
+              <div className="mt-1 text-xs font-medium text-[var(--color-text-secondary)]">
+                {settings.role === "owner" ? "Owner Workspace" : "Front Desk"}
               </div>
             </div>
           </Link>
-          <ThemeToggle variant="ghost" />
+
+          <div className="hidden min-[901px]:block">
+            <ThemeToggle variant="ghost" />
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setDrawerOpen(false)}
+            aria-label="Close navigation menu"
+            className="flex h-9 w-9 items-center justify-center rounded-full text-[var(--color-text-secondary)] transition hover:bg-[var(--color-elevated)] hover:text-[var(--color-text-primary)] min-[901px]:hidden"
+          >
+            <X className="h-4 w-4" />
+          </button>
         </div>
 
-        <nav className="flex-1 space-y-1.5 px-3.5 py-3" aria-label="Sidebar Navigation">
-          {NAV_ITEMS.map((item) => {
+        <nav className="flex flex-1 flex-col gap-1" aria-label="Sidebar Navigation">
+          {visibleNavItems.map((item) => {
             const Icon = item.icon;
             const active =
               item.href === "/"
@@ -73,175 +151,85 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Link
                 key={item.href}
                 href={item.href}
-                className={`flex items-center justify-between rounded-full px-4 py-2.5 text-sm font-semibold transition ${
+                className={`flex min-h-[50px] items-center gap-3 rounded-full px-5 py-2.5 text-[15px] font-semibold transition ${
                   active
-                    ? "bg-[var(--color-accent-strong)] text-[var(--on-strong)] shadow-[var(--shadow-sm)]"
-                    : "text-[var(--color-text-secondary)] hover:bg-[var(--color-elevated)] hover:text-[var(--color-text-primary)]"
+                    ? "bg-[var(--color-accent-strong)] text-[var(--on-strong)]"
+                    : "text-[var(--color-text-secondary)] hover:bg-[var(--glass-bg)] hover:text-[var(--color-text-primary)]"
                 }`}
               >
-                <span className="flex items-center gap-3">
-                  <Icon className="h-4 w-4" />
-                  {item.desktopLabel}
-                </span>
-                {item.href === "/members" && summary.expiringSoonCount > 0 && (
-                  <span
-                    className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
-                      active
-                        ? "bg-white/20 text-current"
-                        : "bg-[var(--color-elevated)] text-[var(--color-text-primary)]"
-                    }`}
-                  >
-                    {summary.expiringSoonCount}
-                  </span>
-                )}
-                {item.href === "/payments" && summary.pendingCount > 0 && (
-                  <span
-                    className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
-                      active
-                        ? "bg-white/20 text-current"
-                        : "bg-[#C0392B]/15 text-[#C0392B] dark:text-[#f28b82]"
-                    }`}
-                  >
-                    {summary.pendingCount}
-                  </span>
-                )}
+                <Icon className="h-[18px] w-[18px]" />
+                {item.label}
               </Link>
             );
           })}
         </nav>
 
-        <div className="border-t border-[var(--color-border)]/60 p-4 space-y-2.5">
+        <div className="flex items-center justify-between gap-2 border-t border-[var(--color-border)]/70 pt-4">
           <Link
             href="/login"
-            className="flex items-center justify-between rounded-[16px] border border-[var(--color-border)]/70 bg-[var(--field-bg)] px-3.5 py-2.5 text-xs transition hover:border-[var(--color-accent)]"
+            className="min-w-0 flex-1 rounded-[14px] px-2.5 py-2 text-xs transition hover:bg-[var(--glass-bg)]"
           >
-            <div>
-              <div className="font-semibold text-[var(--color-text-primary)]">
-                {settings.role === "owner" ? "Owner View" : "Front Desk"}
-              </div>
-              <div className="mt-0.5 inline-flex items-center gap-1.5 text-[11px] font-medium text-[var(--color-text-secondary)]">
-                <span
-                  className={`h-2 w-2 rounded-full ${
-                    settings.mode === "live"
-                      ? "bg-[var(--color-success)]"
-                      : "bg-[var(--color-accent)]"
-                  }`}
-                />
-                {summary.activeCount} active
-              </div>
+            <div className="truncate font-semibold text-[var(--color-text-primary)]">
+              {settings.role === "owner" ? "Owner View" : "Front Desk"}
             </div>
-            <LogIn className="h-3.5 w-3.5 text-[var(--color-text-secondary)]" />
+            <div className="mt-0.5 truncate text-[11px] text-[var(--color-text-secondary)]">
+              {sessionEmail ||
+                (settings.mode === "live" ? "n8n Live Sync" : "Local Desk Mode")}
+            </div>
           </Link>
 
-          <Link
-            href="/register"
-            className="ms-btn-primary flex w-full items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold"
+          <button
+            type="button"
+            disabled={signingOut}
+            onClick={handleSignOut}
+            aria-label="Sign out"
+            title="Sign out"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[var(--color-text-secondary)] transition hover:bg-[var(--color-elevated)] hover:text-[var(--color-error)] active:scale-95 disabled:opacity-50"
           >
-            <Plus className="h-4 w-4" />
-            New Member
-          </Link>
+            <LogOut className="h-4 w-4" />
+          </button>
         </div>
       </aside>
 
-      {/* Mobile Top Sticky Frosted Glass Bar (<1024px) */}
-      <header className="sticky top-0 z-40 ms-glass-strong rounded-b-[24px] lg:hidden pt-[max(env(safe-area-inset-top),0.75rem)]">
-        <div className="flex items-center justify-between px-4 pb-3">
-          <Link href="/" className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-[12px] bg-[var(--color-accent-strong)] text-[var(--on-strong)]">
-              <Dumbbell className="h-4 w-4" />
-            </div>
-            <div>
-              <div className="font-display text-[16px] font-bold tracking-[-0.02em] leading-none text-[var(--color-text-primary)]">
-                Zeus Fitness
+      {/* Main Content Area (MedSync .ms-main + .ms-main__inner) */}
+      <main className="w-full flex-1 px-4 pt-24 pb-12 min-[901px]:px-10 min-[901px]:py-10">
+        <div className="mx-auto w-full max-w-[1120px]">
+          {settings.mode === "live" && syncError && (
+            <div
+              role="alert"
+              className="ms-card mb-6 flex flex-wrap items-center justify-between gap-3 border-[var(--color-error)]/40 bg-[#C0392B]/10 px-5 py-3.5 text-xs"
+            >
+              <div className="flex items-center gap-2.5 font-semibold text-[var(--color-error)]">
+                <AlertTriangle className="h-4 w-4 shrink-0" />
+                <span>Live sync failed: {syncError}</span>
               </div>
-              <div className="mt-1 text-[11px] font-medium text-[var(--color-text-secondary)]">
-                {summary.activeCount} active members
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={syncing}
+                  onClick={() => void refreshLiveMembers().catch(() => undefined)}
+                  className="ms-btn-secondary inline-flex items-center gap-1.5 px-3.5 py-1.5 text-[11px] font-semibold"
+                >
+                  <RefreshCw
+                    className={`h-3 w-3 ${syncing ? "animate-spin" : ""}`}
+                  />
+                  Retry
+                </button>
+                <button
+                  type="button"
+                  onClick={clearSyncError}
+                  aria-label="Dismiss sync error"
+                  className="rounded-full p-1 text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
               </div>
             </div>
-          </Link>
+          )}
 
-          <div className="flex items-center gap-2">
-            <ThemeToggle variant="headerIcon" />
-            <Link
-              href="/login"
-              aria-label="Portal login and role switch"
-              className="ms-btn-secondary flex h-9 w-9 items-center justify-center active:scale-95"
-            >
-              <LogIn className="h-4 w-4 text-[var(--color-text-primary)]" />
-            </Link>
-            <Link
-              href="/members?filter=expiring"
-              aria-label="View expiring and pending alerts"
-              className="ms-btn-secondary relative flex h-9 w-9 items-center justify-center active:scale-95"
-            >
-              <Bell className="h-4 w-4 text-[var(--color-text-primary)]" />
-              {urgentCount > 0 && (
-                <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--color-accent)] px-1 text-[9px] font-bold text-[var(--color-on-accent)]">
-                  {urgentCount}
-                </span>
-              )}
-            </Link>
-          </div>
+          {children}
         </div>
-      </header>
-
-      {/* Main Content Area */}
-      <main className="flex-1 lg:pl-[19rem] pb-28 lg:pb-12">
-        <div className="mx-auto w-full max-w-6xl">{children}</div>
       </main>
-
-      {/* Mobile Floating Pill Bottom Navigation Bar (<1024px) */}
-      <nav
-        aria-label="Mobile Navigation"
-        className="fixed inset-x-3 bottom-3 z-40 flex h-[64px] items-center rounded-full ms-glass-strong px-2 lg:hidden"
-      >
-        {NAV_ITEMS.map((item) => {
-          const Icon = item.icon;
-          const active =
-            item.href === "/"
-              ? pathname === "/"
-              : pathname.startsWith(item.href);
-
-          const badge =
-            item.href === "/members"
-              ? summary.expiringSoonCount
-              : item.href === "/payments"
-              ? summary.pendingCount
-              : 0;
-
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              className="relative flex flex-1 flex-col items-center justify-center gap-0.5 py-1 transition active:scale-95"
-            >
-              <div
-                className={`relative flex h-7 w-12 items-center justify-center rounded-full transition ${
-                  active
-                    ? "bg-[var(--color-accent-strong)] text-[var(--on-strong)]"
-                    : "text-[var(--color-text-secondary)]"
-                }`}
-              >
-                <Icon className="h-[18px] w-[18px]" />
-                {badge > 0 && (
-                  <span className="absolute -top-1 right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--color-accent)] px-1 text-[9px] font-bold text-[var(--color-on-accent)]">
-                    {badge}
-                  </span>
-                )}
-              </div>
-              <span
-                className={`text-[10px] font-semibold tracking-tight ${
-                  active
-                    ? "text-[var(--color-text-primary)]"
-                    : "text-[var(--color-text-secondary)]"
-                }`}
-              >
-                {item.label}
-              </span>
-            </Link>
-          );
-        })}
-      </nav>
     </div>
   );
 }

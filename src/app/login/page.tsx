@@ -1,14 +1,16 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { Suspense, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Dumbbell } from "lucide-react";
 import { useGymStore } from "@/components/GymStoreProvider";
 import { ThemeToggle } from "@/components/ThemeToggle";
 
-export default function LoginPage() {
+function LoginPageContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const nextPath = searchParams.get("next") || "/";
   const { settings, updateSettings } = useGymStore();
 
   const [role, setRole] = useState<"owner" | "front_desk">(settings.role);
@@ -18,9 +20,11 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const handleRoleSelect = (nextRole: "owner" | "front_desk") => {
     setRole(nextRole);
+    setError(null);
     if (email === "owner@zeusfitness.in" || email === "desk@zeusfitness.in") {
       setEmail(
         nextRole === "owner" ? "owner@zeusfitness.in" : "desk@zeusfitness.in"
@@ -28,11 +32,36 @@ export default function LoginPage() {
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setError(null);
     setSubmitting(true);
-    updateSettings({ role });
-    router.push("/");
+
+    try {
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password, role }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        message?: string;
+        role?: "owner" | "front_desk";
+      };
+
+      if (!res.ok) {
+        setError(data.message || "Invalid login credentials.");
+        setSubmitting(false);
+        return;
+      }
+
+      updateSettings({ role: data.role ?? role });
+      const safeNext = nextPath.startsWith("/") ? nextPath : "/";
+      router.push(safeNext);
+      router.refresh();
+    } catch {
+      setError("Could not reach the login server. Please try again.");
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -40,7 +69,7 @@ export default function LoginPage() {
       <section className="grid w-full max-w-[352px] grid-cols-1 overflow-hidden rounded-[28px] ms-glass-shell min-[901px]:max-w-[1120px] min-[901px]:min-h-[680px] min-[901px]:grid-cols-2 min-[901px]:rounded-[44px]">
         {/* Left Auth Panel */}
         <div className="flex flex-col justify-between gap-5 px-6 py-6 min-[901px]:gap-8 min-[901px]:px-14 min-[901px]:pt-9 min-[901px]:pb-12">
-          {/* Desktop-only topbar (mobile uses the top banner + floating theme toggle to avoid duplicate branding) */}
+          {/* Desktop-only topbar */}
           <div className="hidden items-center justify-between min-[901px]:flex">
             <Link href="/" className="flex items-center gap-3">
               <div className="flex h-11 w-11 items-center justify-center rounded-[13px] bg-[var(--color-accent-strong)] text-[var(--on-strong)] shadow-[var(--shadow-sm)]">
@@ -65,7 +94,7 @@ export default function LoginPage() {
             </header>
 
             <form onSubmit={handleSubmit} className="space-y-4 min-[901px]:space-y-5">
-              {/* Slim inline role switch without redundant label */}
+              {/* Slim inline role switch */}
               <div
                 role="group"
                 aria-label="Portal role"
@@ -111,16 +140,28 @@ export default function LoginPage() {
               </div>
 
               <div className="space-y-1.5">
-                <label
-                  htmlFor="login-password"
-                  className="block text-[0.84rem] font-semibold text-[var(--color-text-primary)] min-[901px]:text-[0.9rem]"
-                >
-                  Password
-                </label>
+                <div className="flex items-center justify-between">
+                  <label
+                    htmlFor="login-password"
+                    className="block text-[0.84rem] font-semibold text-[var(--color-text-primary)] min-[901px]:text-[0.9rem]"
+                  >
+                    Password
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setPassword(role === "owner" ? "zeus1234" : "desk1234")
+                    }
+                    className="text-[11px] font-semibold text-[var(--color-accent)] hover:underline"
+                  >
+                    Fill demo pass
+                  </button>
+                </div>
                 <div className="relative">
                   <input
                     id="login-password"
                     type={showPassword ? "text" : "password"}
+                    required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Enter your password"
@@ -136,6 +177,15 @@ export default function LoginPage() {
                 </div>
               </div>
 
+              {error && (
+                <div
+                  role="alert"
+                  className="rounded-[14px] border border-[var(--color-error)]/40 bg-[#C0392B]/12 px-4 py-2.5 text-xs font-semibold text-[var(--color-error)]"
+                >
+                  {error}
+                </div>
+              )}
+
               <button
                 type="submit"
                 disabled={submitting}
@@ -146,13 +196,8 @@ export default function LoginPage() {
             </form>
 
             <div className="mt-5 border-t border-[var(--color-border)]/80 pt-4 text-[13px] text-[var(--color-text-secondary)] min-[901px]:mt-6 min-[901px]:text-[0.875rem]">
-              Need webhook or fee setup?{" "}
-              <Link
-                href="/settings"
-                className="font-semibold text-[var(--color-accent)] hover:underline"
-              >
-                Open Settings
-              </Link>
+              Demo passwords: <span className="font-semibold">zeus1234</span> (Owner) ·{" "}
+              <span className="font-semibold">desk1234</span> (Desk)
             </div>
           </div>
 
@@ -195,5 +240,19 @@ export default function LoginPage() {
         </div>
       </section>
     </main>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen items-center justify-center p-6 text-sm font-medium text-[var(--color-text-secondary)]">
+          Loading sign in...
+        </div>
+      }
+    >
+      <LoginPageContent />
+    </Suspense>
   );
 }

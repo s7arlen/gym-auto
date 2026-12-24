@@ -3,18 +3,12 @@
 import { CreditCard, MessageCircle } from "lucide-react";
 import {
   formatDisplayDate,
+  formatPhoneDisplay,
   getDaysLeft,
   getMemberLifecycleStatus,
   getTodayIST,
 } from "@/lib/membership";
 import type { Member } from "@/types/gym";
-
-function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "ZF";
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
-}
 
 export function MemberCard({
   member,
@@ -37,24 +31,21 @@ export function MemberCard({
     reminderWindowDays
   );
 
-  const statusPill =
-    lifecycle === "active"
-      ? {
-          text: `${daysLeft}d left`,
-          cls: "bg-[#2D8A56]/12 text-[#2D8A56] ring-1 ring-[#2D8A56]/25 dark:bg-[#2D8A56]/20 dark:text-[#6ee7a8]",
-        }
-      : lifecycle === "expiring_soon"
-      ? {
-          text: daysLeft === 0 ? "Due today" : `${daysLeft}d left`,
-          cls: "bg-[#C4841D]/15 text-[#9a6510] ring-1 ring-[#C4841D]/30 dark:bg-[#C4841D]/20 dark:text-[#fbbf24]",
-        }
-      : {
-          text: `Exp ${Math.abs(daysLeft)}d`,
-          cls: "bg-[#C0392B]/12 text-[#C0392B] ring-1 ring-[#C0392B]/25 dark:bg-[#C0392B]/20 dark:text-[#f28b82]",
-        };
+  const statusBadge = member.frozen
+    ? { text: "Paused", cls: "ms-badge ms-badge--warning" }
+    : lifecycle === "active"
+    ? { text: `${daysLeft}d left`, cls: "ms-badge ms-badge--success" }
+    : lifecycle === "expiring_soon"
+    ? {
+        text: daysLeft === 0 ? "Due today" : `${daysLeft}d left`,
+        cls: "ms-badge ms-badge--warning",
+      }
+    : { text: `Expired ${Math.abs(daysLeft)}d`, cls: "ms-badge ms-badge--danger" };
+
+  const isPending = member.payment_status === "Pending";
 
   return (
-    <div
+    <article
       role="button"
       tabIndex={0}
       onClick={() => onSelect(member)}
@@ -64,76 +55,69 @@ export function MemberCard({
           onSelect(member);
         }
       }}
-      className="flex cursor-pointer flex-col justify-between rounded-[24px] ms-glass-strong p-3 transition hover:-translate-y-0.5 hover:border-[var(--color-accent)] hover:shadow-[var(--shadow-lg)] active:scale-[0.99]"
+      className="ms-card ms-report-card flex cursor-pointer flex-col justify-between gap-5 p-6 active:scale-[0.99]"
     >
       <div>
-        <div className="rounded-[16px] bg-[var(--color-elevated)]/80 p-2.5">
-          <div className="flex items-start justify-between gap-2">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--color-accent-strong)] font-display text-xs font-bold text-[var(--on-strong)]">
-              {getInitials(member.name)}
-            </div>
-            <span
-              className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${statusPill.cls}`}
-            >
-              {statusPill.text}
-            </span>
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h3 className="truncate font-display text-[1.25rem] font-bold leading-snug tracking-[-0.02em] text-[var(--color-text-primary)]">
+              {member.name}
+            </h3>
+            <p className="mt-0.5 text-xs font-medium text-[var(--color-text-secondary)]">
+              {formatPhoneDisplay(member.phone)}
+            </p>
           </div>
-
-          <div className="mt-2.5 text-[11px] font-semibold text-[var(--color-text-secondary)]">
-            {member.plan} • {member.plan_months} mo
-          </div>
+          <span className={`shrink-0 ${statusBadge.cls}`}>{statusBadge.text}</span>
         </div>
 
-        <div className="px-0.5 pt-3">
-          <h3 className="line-clamp-1 text-[14px] font-bold tracking-[-0.01em] text-[var(--color-text-primary)] sm:text-[15px]">
-            {member.name}
-          </h3>
-          <p className="mt-0.5 line-clamp-1 text-[11px] font-medium text-[var(--color-text-secondary)]">
-            Exp {formatDisplayDate(member.expiry_date)} •{" "}
-            <span
-              className={
-                member.payment_status === "Paid"
-                  ? "font-semibold text-[#2D8A56] dark:text-[#6ee7a8]"
-                  : "font-semibold text-[#C0392B] dark:text-[#f28b82]"
-              }
-            >
-              {member.payment_status}
-            </span>
-          </p>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <span className="rounded-full border border-[var(--color-border)] bg-[var(--field-bg)] px-3 py-1 text-xs font-semibold text-[var(--color-text-secondary)]">
+            {member.plan} · ₹{member.fee.toLocaleString("en-IN")}
+          </span>
+          <span className="rounded-full border border-[var(--color-border)] bg-[var(--field-bg)] px-3 py-1 text-xs font-semibold text-[var(--color-text-secondary)] tabular-nums">
+            Exp {formatDisplayDate(member.expiry_date)}
+          </span>
+          <span
+            className={`rounded-full border px-3 py-1 text-xs font-semibold ${
+              isPending
+                ? "border-[var(--color-error)]/30 bg-[#C0392B]/10 text-[var(--color-error)]"
+                : "border-[var(--color-success)]/30 bg-[#2D8A56]/10 text-[var(--color-success)]"
+            }`}
+          >
+            {member.payment_status}
+          </span>
         </div>
       </div>
 
-      <div className="mt-3 flex items-center justify-between gap-2 px-0.5 pt-1">
-        <div className="font-display text-[14.5px] font-bold text-[var(--color-text-primary)] tabular-nums">
-          ₹{member.fee.toLocaleString("en-IN")}
-        </div>
+      <div className="grid grid-cols-2 gap-2.5">
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onQuickRemind(member);
+          }}
+          className={`ms-btn-secondary inline-flex min-h-[42px] items-center justify-center gap-1.5 px-4 text-xs font-semibold ${
+            isPending ? "" : "col-span-2"
+          }`}
+        >
+          <MessageCircle className="h-3.5 w-3.5 text-[var(--color-accent)]" />
+          {isPending ? "Remind" : "Send Reminder"}
+        </button>
 
-        {member.payment_status === "Pending" ? (
+        {isPending && (
           <button
             type="button"
             onClick={(e) => {
               e.stopPropagation();
               onQuickPay(member);
             }}
-            className="ms-btn-primary inline-flex items-center gap-1 px-3.5 py-1.5 text-[11px] font-semibold"
+            className="ms-btn-primary inline-flex min-h-[42px] items-center justify-center gap-1.5 px-4 text-xs font-semibold"
           >
-            <CreditCard className="h-3 w-3" />
+            <CreditCard className="h-3.5 w-3.5" />
             Pay
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onQuickRemind(member);
-            }}
-            className="ms-btn-secondary inline-flex items-center gap-1 px-3.5 py-1.5 text-[11px] font-semibold"
-          >
-            <MessageCircle className="h-3 w-3 text-[var(--color-accent)]" />
-            Remind
           </button>
         )}
       </div>
-    </div>
+    </article>
   );
 }

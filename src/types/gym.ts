@@ -28,6 +28,8 @@ export interface Member {
   last_reminder_date: string;
   last_payment_ref: string;
   whatsapp_opt_in: boolean;
+  frozen?: boolean;
+  notes?: string;
 }
 
 export interface RegisterMemberInput {
@@ -37,6 +39,19 @@ export interface RegisterMemberInput {
   fee: number;
   start_date: string;
   whatsapp_opt_in: boolean;
+}
+
+export interface UpdateMemberInput {
+  member_id: string;
+  name?: string;
+  phone?: string;
+  plan?: MembershipPlan;
+  fee?: number;
+  start_date?: string;
+  expiry_date?: string;
+  whatsapp_opt_in?: boolean;
+  frozen?: boolean;
+  notes?: string;
 }
 
 export interface RegisterMemberResult {

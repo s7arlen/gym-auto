@@ -1,8 +1,10 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
 import {
   CheckCircle2,
+  Lock,
   RefreshCw,
   RotateCcw,
   Server,
@@ -52,29 +54,69 @@ export default function SettingsPage() {
     );
   };
 
-  return (
-    <div className="space-y-5 px-4 pt-5 lg:px-6 lg:pt-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-[-0.03em] text-[var(--color-text-primary)] sm:text-3xl">
-          Settings
-        </h1>
-        <p className="mt-1 text-sm text-[var(--color-text-secondary)]">
-          Theme, plan pricing, reminder timing, and automation sync.
-        </p>
+  if (settings.role !== "owner") {
+    return (
+      <div className="space-y-8">
+        <header className="ms-page-header">
+          <div>
+            <h1 className="font-display text-[clamp(2.2rem,5vw,3.5rem)] font-bold leading-[1.03] tracking-[-0.04em] text-[var(--color-text-primary)]">
+              Settings
+            </h1>
+            <p className="mt-2.5 max-w-[540px] text-[15px] leading-[1.55] text-[var(--color-text-secondary)]">
+              Owner authorization is required to edit pricing and automation webhooks.
+            </p>
+          </div>
+        </header>
+
+        <section className="ms-card max-w-lg p-8 text-center">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[var(--color-elevated)] text-[var(--color-accent)]">
+            <Lock className="h-5 w-5" />
+          </div>
+          <h2 className="mt-4 font-display text-xl font-bold text-[var(--color-text-primary)]">
+            Owner access required
+          </h2>
+          <p className="mt-2 text-sm text-[var(--color-text-secondary)]">
+            You are currently signed in with the Front Desk profile. Switch to
+            Owner on the login page to manage settings.
+          </p>
+          <div className="mt-6 flex flex-wrap justify-center gap-3">
+            <Link href="/login" className="ms-btn-primary px-6 py-2.5 text-xs font-semibold">
+              Sign in as Owner
+            </Link>
+            <Link href="/" className="ms-btn-secondary px-6 py-2.5 text-xs font-semibold">
+              Back to Overview
+            </Link>
+          </div>
+        </section>
       </div>
+    );
+  }
+
+  return (
+    <div className="space-y-8">
+      <header className="ms-page-header">
+        <div>
+          <h1 className="font-display text-[clamp(2.2rem,5vw,3.5rem)] font-bold leading-[1.03] tracking-[-0.04em] text-[var(--color-text-primary)]">
+            Settings
+          </h1>
+          <p className="mt-2.5 max-w-[540px] text-[15px] leading-[1.55] text-[var(--color-text-secondary)]">
+            Theme, plan pricing, reminder timing, and automation sync.
+          </p>
+        </div>
+      </header>
 
       {notice && (
-        <div className="flex items-center gap-2 rounded-[20px] ms-glass-strong border border-[#2D8A56]/35 bg-[#2D8A56]/12 px-4 py-3 text-xs font-semibold text-[#2D8A56] dark:text-[#6ee7a8]">
+        <div className="ms-card flex items-center gap-2 border-[#2D8A56]/35 bg-[#2D8A56]/12 px-4 py-3 text-xs font-semibold text-[var(--color-success)]">
           <CheckCircle2 className="h-4 w-4 shrink-0" />
           {notice}
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <section className="rounded-[28px] ms-glass-strong p-6">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <section className="ms-card p-6 sm:p-7">
           <h2 className="flex items-center gap-2 text-sm font-bold text-[var(--color-text-primary)]">
             <SunMoon className="h-4 w-4 text-[var(--color-accent)]" />
-            Appearance & Access View
+            Appearance &amp; Access View
           </h2>
 
           <div className="mt-4 flex items-center justify-between rounded-[16px] border border-[var(--color-border)]/70 bg-[var(--field-bg)] p-3.5">
@@ -117,9 +159,9 @@ export default function SettingsPage() {
           </div>
         </section>
 
-        <section className="rounded-[28px] ms-glass-strong p-6">
+        <section className="ms-card p-6 sm:p-7">
           <h2 className="text-sm font-bold text-[var(--color-text-primary)]">
-            Reminders & Plan Pricing
+            Reminders &amp; Plan Pricing
           </h2>
 
           <div className="mt-4">
@@ -147,6 +189,25 @@ export default function SettingsPage() {
             </div>
           </div>
 
+          <label className="mt-4 flex cursor-pointer items-center justify-between gap-3 rounded-[16px] border border-[var(--color-border)]/70 bg-[var(--field-bg)] px-3.5 py-3">
+            <div>
+              <div className="text-xs font-semibold text-[var(--color-text-primary)]">
+                Remind Paid Members Only
+              </div>
+              <div className="text-[11px] text-[var(--color-text-secondary)]">
+                Exclude Pending plans from the Remind Due queue
+              </div>
+            </div>
+            <input
+              type="checkbox"
+              checked={settings.remindPaidOnly}
+              onChange={(e) =>
+                updateSettings({ remindPaidOnly: e.target.checked })
+              }
+              className="h-4 w-4 accent-[var(--color-accent)]"
+            />
+          </label>
+
           <div className="mt-4 grid grid-cols-2 gap-2.5">
             {PLANS.map((plan) => (
               <div key={plan}>
@@ -172,7 +233,7 @@ export default function SettingsPage() {
           </div>
         </section>
 
-        <section className="rounded-[28px] ms-glass-strong p-6 lg:col-span-2">
+        <section className="ms-card p-6 sm:p-7 lg:col-span-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="flex items-center gap-2 text-sm font-bold text-[var(--color-text-primary)]">
@@ -186,10 +247,10 @@ export default function SettingsPage() {
             </div>
 
             <span
-              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-semibold ${
+              className={`ms-badge inline-flex items-center gap-1.5 ${
                 n8nServerConfigured
-                  ? "bg-[#2D8A56]/15 text-[#2D8A56] dark:text-[#6ee7a8]"
-                  : "bg-[var(--color-elevated)] text-[var(--color-text-secondary)]"
+                  ? "ms-badge--success"
+                  : "ms-badge--neutral"
               }`}
             >
               <Server className="h-3.5 w-3.5" />
@@ -275,7 +336,7 @@ export default function SettingsPage() {
                 resetDemoData();
                 showNotice("Sample data reset.");
               }}
-              className="inline-flex items-center gap-2 rounded-full border border-[#C0392B]/30 bg-[#C0392B]/12 px-5 py-2.5 text-xs font-semibold text-[#C0392B] transition hover:bg-[#C0392B]/20 active:scale-95 dark:text-[#f28b82]"
+              className="inline-flex items-center gap-2 rounded-full border border-[#C0392B]/30 bg-[#C0392B]/12 px-5 py-2.5 text-xs font-semibold text-[var(--color-error)] transition hover:bg-[#C0392B]/20 active:scale-95"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               Reset Sample Data

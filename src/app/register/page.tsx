@@ -110,18 +110,20 @@ export default function RegisterMemberPage() {
   };
 
   return (
-    <div className="px-4 pt-5 lg:px-6 lg:pt-6">
-      <div className="mb-5">
-        <h1 className="text-2xl font-bold tracking-[-0.03em] text-[var(--color-text-primary)] sm:text-3xl">
-          Register Member
-        </h1>
-        <p className="mt-1 text-sm text-[var(--color-text-secondary)]">
-          Add a new member or update an existing phone number.
-        </p>
-      </div>
+    <div className="space-y-8">
+      <header className="ms-page-header">
+        <div>
+          <h1 className="font-display text-[clamp(2.2rem,5vw,3.5rem)] font-bold leading-[1.03] tracking-[-0.04em] text-[var(--color-text-primary)]">
+            Register Member
+          </h1>
+          <p className="mt-2.5 max-w-[540px] text-[15px] leading-[1.55] text-[var(--color-text-secondary)]">
+            Add a new gym member or update an existing phone number.
+          </p>
+        </div>
+      </header>
 
       {savedResult && (
-        <div className="mb-5 rounded-[24px] ms-glass-strong border border-[#2D8A56]/35 bg-[#2D8A56]/12 p-4">
+        <div className="ms-card border-[#2D8A56]/35 bg-[#2D8A56]/12 p-5">
           <div className="flex items-start gap-3">
             <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#2D8A56]" />
             <div className="flex-1">
@@ -131,13 +133,13 @@ export default function RegisterMemberPage() {
                   : `Registered ${savedResult.member.name} (${savedResult.member.member_id})`}
               </div>
               <p className="mt-0.5 text-xs text-[var(--color-text-secondary)]">
-                {savedResult.member.plan} • Expires{" "}
+                {savedResult.member.plan} · Expires{" "}
                 <span className="font-semibold text-[var(--color-text-primary)]">
                   {formatDisplayDate(savedResult.member.expiry_date, {
                     includeYear: true,
                   })}
                 </span>{" "}
-                • {savedResult.member.payment_status}
+                · {savedResult.member.payment_status}
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
                 <Link
@@ -159,15 +161,15 @@ export default function RegisterMemberPage() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <form
           onSubmit={handleSubmit}
-          className="space-y-4 rounded-[28px] ms-glass-strong p-5 sm:p-7 lg:col-span-7"
+          className="ms-card space-y-5 p-6 sm:p-8 lg:col-span-7"
         >
           <div>
             <label
               htmlFor="reg-name"
-              className="mb-1.5 block text-[13px] font-semibold text-[var(--color-text-secondary)]"
+              className="mb-1.5 block text-[13px] font-semibold text-[var(--color-text-primary)]"
             >
               Full Name
             </label>
@@ -189,7 +191,7 @@ export default function RegisterMemberPage() {
             <div className="mb-1.5 flex items-center justify-between">
               <label
                 htmlFor="reg-phone"
-                className="text-[13px] font-semibold text-[var(--color-text-secondary)]"
+                className="text-[13px] font-semibold text-[var(--color-text-primary)]"
               >
                 WhatsApp Number
               </label>
@@ -219,7 +221,7 @@ export default function RegisterMemberPage() {
           </div>
 
           <div>
-            <label className="mb-1.5 block text-[13px] font-semibold text-[var(--color-text-secondary)]">
+            <label className="mb-1.5 block text-[13px] font-semibold text-[var(--color-text-primary)]">
               Membership Plan
             </label>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -243,11 +245,11 @@ export default function RegisterMemberPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label
                 htmlFor="reg-fee"
-                className="mb-1.5 block text-[13px] font-semibold text-[var(--color-text-secondary)]"
+                className="mb-1.5 block text-[13px] font-semibold text-[var(--color-text-primary)]"
               >
                 Fee (₹)
               </label>
@@ -271,7 +273,7 @@ export default function RegisterMemberPage() {
             <div>
               <label
                 htmlFor="reg-start"
-                className="mb-1.5 block text-[13px] font-semibold text-[var(--color-text-secondary)]"
+                className="mb-1.5 block text-[13px] font-semibold text-[var(--color-text-primary)]"
               >
                 Start Date
               </label>
@@ -305,7 +307,7 @@ export default function RegisterMemberPage() {
           </label>
 
           {error && (
-            <div className="rounded-[16px] bg-[#C0392B]/15 px-4 py-2.5 text-xs font-semibold text-[#C0392B] dark:text-[#f28b82]">
+            <div className="rounded-[16px] bg-[#C0392B]/15 px-4 py-2.5 text-xs font-semibold text-[var(--color-error)]">
               {error}
             </div>
           )}
@@ -313,7 +315,7 @@ export default function RegisterMemberPage() {
           <button
             type="submit"
             disabled={submitting}
-            className="ms-btn-primary flex w-full items-center justify-center gap-2 px-6 py-3.5 text-sm font-semibold disabled:opacity-60"
+            className="ms-btn-primary flex min-h-[52px] w-full items-center justify-center gap-2 px-6 py-3 text-sm font-semibold disabled:opacity-60"
           >
             <UserPlus className="h-4 w-4" />
             {submitting
@@ -325,14 +327,12 @@ export default function RegisterMemberPage() {
         </form>
 
         <aside className="lg:col-span-5">
-          <div className="sticky top-24 rounded-[28px] ms-glass-strong p-6">
+          <div className="ms-card sticky top-24 p-6 sm:p-7">
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-secondary)]">
                 Membership Summary
               </span>
-              <span className="rounded-full bg-[#C0392B]/15 px-3 py-0.5 text-[11px] font-semibold text-[#C0392B] dark:text-[#f28b82]">
-                Pending
-              </span>
+              <span className="ms-badge ms-badge--danger">Pending</span>
             </div>
 
             <div className="mt-4">
@@ -357,7 +357,7 @@ export default function RegisterMemberPage() {
               </div>
 
               <div className="rounded-[16px] bg-[#2D8A56]/12 p-3.5 dark:bg-[#2D8A56]/20">
-                <div className="text-[10px] font-semibold uppercase tracking-wider text-[#2D8A56] dark:text-[#6ee7a8]">
+                <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--color-success)]">
                   Expires On
                 </div>
                 <div className="mt-1 text-sm font-bold text-[var(--color-text-primary)] tabular-nums">
@@ -388,7 +388,7 @@ export default function RegisterMemberPage() {
               <div className="flex justify-between">
                 <span className="text-[var(--color-text-secondary)]">Reminders</span>
                 <span className="inline-flex items-center gap-1 font-semibold text-[var(--color-text-primary)]">
-                  <ShieldCheck className="h-3.5 w-3.5 text-[#2D8A56]" />
+                  <ShieldCheck className="h-3.5 w-3.5 text-[var(--color-success)]" />
                   {whatsappOptIn ? "Opted in" : "No"}
                 </span>
               </div>

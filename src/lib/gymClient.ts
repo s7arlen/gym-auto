@@ -1,10 +1,13 @@
 import { createSeedMembers } from "@/data/seedMembers";
 import {
   DEFAULT_PLAN_FEES,
+  PLAN_MONTHS,
+  addMonths,
   buildMemberRecord,
   computeRenewalExpiry,
   getTodayIST,
   normalizeIndianPhone,
+  parseIsoDateToUtcMs,
 } from "@/lib/membership";
 import type {
   AppSettings,
@@ -14,6 +17,7 @@ import type {
   RecordPaymentResult,
   RegisterMemberInput,
   RegisterMemberResult,
+  UpdateMemberInput,
 } from "@/types/gym";
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -66,6 +70,81 @@ export function upsertDemoMember(
     members: [nextMember, ...members],
     result: { member: nextMember, isUpdate: false },
   };
+}
+
+export function updateDemoMember(
+  members: Member[],
+  input: UpdateMemberInput
+): { members: Member[]; member: Member } {
+  const index = members.findIndex((m) => m.member_id === input.member_id);
+  if (index < 0) {
+    throw new Error("Member not found.");
+  }
+
+  const current = members[index];
+  const nextName =
+    input.name !== undefined ? input.name.trim() : current.name;
+  if (!nextName) {
+    throw new Error("Member name is required.");
+  }
+
+  const nextPhone =
+    input.phone !== undefined
+      ? normalizeIndianPhone(input.phone)
+      : current.phone;
+
+  const duplicatePhone = members.some(
+    (m) => m.member_id !== current.member_id && m.phone === nextPhone
+  );
+  if (duplicatePhone) {
+    throw new Error("Another member already uses this WhatsApp number.");
+  }
+
+  const nextPlan = input.plan ?? current.plan;
+  const nextMonths = PLAN_MONTHS[nextPlan];
+  const nextFee = input.fee !== undefined ? Math.round(input.fee) : current.fee;
+  if (!Number.isFinite(nextFee) || nextFee <= 0) {
+    throw new Error("Fee must be greater than zero.");
+  }
+
+  const nextStart = input.start_date ?? current.start_date;
+  parseIsoDateToUtcMs(nextStart);
+
+  let nextExpiry = current.expiry_date;
+  if (input.expiry_date) {
+    parseIsoDateToUtcMs(input.expiry_date);
+    nextExpiry = input.expiry_date;
+  } else if (
+    input.plan !== undefined ||
+    input.start_date !== undefined
+  ) {
+    nextExpiry = addMonths(nextStart, nextMonths);
+  }
+
+  const updated: Member = {
+    ...current,
+    name: nextName,
+    phone: nextPhone,
+    plan: nextPlan,
+    plan_months: nextMonths,
+    fee: nextFee,
+    start_date: nextStart,
+    expiry_date: nextExpiry,
+    whatsapp_opt_in: input.whatsapp_opt_in ?? current.whatsapp_opt_in,
+    frozen: input.frozen !== undefined ? input.frozen : current.frozen,
+    notes: input.notes !== undefined ? input.notes.trim() : current.notes,
+  };
+
+  const nextMembers = [...members];
+  nextMembers[index] = updated;
+  return { members: nextMembers, member: updated };
+}
+
+export function deleteDemoMember(
+  members: Member[],
+  memberId: string
+): Member[] {
+  return members.filter((m) => m.member_id !== memberId);
 }
 
 export function applyDemoPayment(

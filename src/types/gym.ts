@@ -30,6 +30,7 @@ export interface Member {
   whatsapp_opt_in: boolean;
   frozen?: boolean;
   notes?: string;
+  last_checkin_date?: string;
 }
 
 export interface RegisterMemberInput {
@@ -97,6 +98,19 @@ export interface PaymentActivity {
   payment_ref: string;
   paid_at: string;
   new_expiry: string;
+}
+
+export type CheckInStatus = "allowed" | "warning" | "blocked";
+
+export interface CheckInEntry {
+  id: string;
+  member_id: string;
+  member_name: string;
+  phone: string;
+  checked_in_at: string;
+  date: string;
+  status_at_checkin: CheckInStatus;
+  note: string;
 }
 
 export type ActivityCategory = "payment" | "reminder" | "member" | "system";

@@ -11,10 +11,12 @@ import {
   Pencil,
   Phone,
   PlayCircle,
+  QrCode,
   ShieldCheck,
   Trash2,
   X,
 } from "lucide-react";
+import { MemberQrPass } from "@/components/MemberQrPass";
 import {
   formatDisplayDate,
   formatPhoneDisplay,
@@ -31,9 +33,14 @@ const PLANS: MembershipPlan[] = [
   "Yearly",
 ];
 
+type SheetMode = "view" | "edit" | "qr";
+
 export function MemberDetailSheet({
   member,
   reminderWindowDays,
+  gymName = "Zeus Fitness",
+  canDeleteMembers = true,
+  canEditExpiry = true,
   onClose,
   onRecordPayment,
   onSendReminder,
@@ -42,6 +49,9 @@ export function MemberDetailSheet({
 }: {
   member: Member | null;
   reminderWindowDays: number;
+  gymName?: string;
+  canDeleteMembers?: boolean;
+  canEditExpiry?: boolean;
   onClose: () => void;
   onRecordPayment: (member: Member) => void;
   onSendReminder: (member: Member) => Promise<{ whatsappUrl: string }>;
@@ -50,7 +60,7 @@ export function MemberDetailSheet({
 }) {
   const [reminding, setReminding] = useState(false);
   const [reminderNotice, setReminderNotice] = useState<string | null>(null);
-  const [editing, setEditing] = useState(false);
+  const [mode, setMode] = useState<SheetMode>("view");
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [saving, setSaving] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -65,7 +75,7 @@ export function MemberDetailSheet({
 
   useEffect(() => {
     if (member) {
-      setEditing(false);
+      setMode("view");
       setConfirmDelete(false);
       setReminderNotice(null);
       setActionError(null);
@@ -122,11 +132,11 @@ export function MemberDetailSheet({
         phone: editPhone,
         plan: editPlan,
         fee: Number(editFee),
-        expiry_date: editExpiry,
+        ...(canEditExpiry ? { expiry_date: editExpiry } : {}),
         whatsapp_opt_in: editOptIn,
         notes: editNotes,
       });
-      setEditing(false);
+      setMode("view");
       setReminderNotice("Member details updated.");
     } catch (err) {
       setActionError(
@@ -159,7 +169,7 @@ export function MemberDetailSheet({
   };
 
   const handleDelete = async () => {
-    if (!onDeleteMember) return;
+    if (!onDeleteMember || !canDeleteMembers) return;
     setActionError(null);
     setSaving(true);
     try {
@@ -222,25 +232,43 @@ export function MemberDetailSheet({
           </div>
 
           <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                setMode((m) => (m === "qr" ? "view" : "qr"));
+                setActionError(null);
+              }}
+              aria-label="Member QR Pass"
+              className={`flex h-9 items-center gap-1 rounded-full px-3 text-xs font-semibold transition ${
+                mode === "qr"
+                  ? "bg-[var(--color-accent-strong)] text-[var(--on-strong)]"
+                  : "bg-[var(--color-elevated)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+              }`}
+            >
+              <QrCode className="h-3.5 w-3.5" />
+              QR
+            </button>
+
             {onUpdateMember && (
               <button
                 type="button"
                 onClick={() => {
-                  setEditing((v) => !v);
+                  setMode((m) => (m === "edit" ? "view" : "edit"));
                   setConfirmDelete(false);
                   setActionError(null);
                 }}
-                aria-label={editing ? "Cancel edit" : "Edit member"}
+                aria-label={mode === "edit" ? "Cancel edit" : "Edit member"}
                 className={`flex h-9 items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition ${
-                  editing
+                  mode === "edit"
                     ? "bg-[var(--color-accent-strong)] text-[var(--on-strong)]"
                     : "bg-[var(--color-elevated)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
                 }`}
               >
                 <Pencil className="h-3.5 w-3.5" />
-                {editing ? "View" : "Edit"}
+                {mode === "edit" ? "View" : "Edit"}
               </button>
             )}
+
             <button
               type="button"
               onClick={onClose}
@@ -259,7 +287,9 @@ export function MemberDetailSheet({
           </div>
         )}
 
-        {editing ? (
+        {mode === "qr" ? (
+          <MemberQrPass member={member} gymName={gymName} />
+        ) : mode === "edit" ? (
           <form onSubmit={handleSaveEdit} className="mt-4 space-y-3.5">
             <div>
               <label className="mb-1 block text-xs font-semibold text-[var(--color-text-secondary)]">
@@ -324,15 +354,23 @@ export function MemberDetailSheet({
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-semibold text-[var(--color-text-secondary)]">
-                  Expiry Date
-                </label>
+                <div className="mb-1 flex items-center justify-between">
+                  <label className="text-xs font-semibold text-[var(--color-text-secondary)]">
+                    Expiry Date
+                  </label>
+                  {!canEditExpiry && (
+                    <span className="text-[10px] text-[var(--color-warning)]">
+                      Owner only
+                    </span>
+                  )}
+                </div>
                 <input
                   type="date"
                   required
+                  disabled={!canEditExpiry}
                   value={editExpiry}
                   onChange={(e) => setEditExpiry(e.target.value)}
-                  className="ms-field h-11 w-full px-3.5 text-sm"
+                  className="ms-field h-11 w-full px-3.5 text-sm disabled:cursor-not-allowed disabled:opacity-60"
                 />
               </div>
             </div>
@@ -363,7 +401,7 @@ export function MemberDetailSheet({
             </label>
 
             <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-              {onDeleteMember && (
+              {onDeleteMember && canDeleteMembers && (
                 <div>
                   {confirmDelete ? (
                     <button
@@ -448,6 +486,16 @@ export function MemberDetailSheet({
                 <span>Start Date</span>
                 <span className="font-semibold text-[var(--color-text-primary)] tabular-nums">
                   {formatDisplayDate(member.start_date, { includeYear: true })}
+                </span>
+              </div>
+              <div className="flex items-center justify-between py-1">
+                <span>Last Check-In</span>
+                <span className="font-semibold text-[var(--color-text-primary)] tabular-nums">
+                  {member.last_checkin_date
+                    ? formatDisplayDate(member.last_checkin_date, {
+                        includeYear: true,
+                      })
+                    : "No visits yet"}
                 </span>
               </div>
               <div className="flex items-center justify-between py-1">

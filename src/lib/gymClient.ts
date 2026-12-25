@@ -6,6 +6,7 @@ import {
   addMonths,
   buildMemberRecord,
   computeRenewalExpiry,
+  getDaysLeft,
   getTodayIST,
   normalizeIndianPhone,
   parseIsoDateToUtcMs,
@@ -13,6 +14,7 @@ import {
 import type {
   ActivityLogEntry,
   AppSettings,
+  CheckInStatus,
   Member,
   PaymentActivity,
   RecordPaymentInput,
@@ -202,6 +204,59 @@ export function deleteDemoMember(
   memberId: string
 ): Member[] {
   return members.filter((m) => m.member_id !== memberId);
+}
+
+export function resolveOperatorPermissions(
+  settings: AppSettings,
+  sessionEmail: string | null
+): { canDeleteMembers: boolean; canEditExpiry: boolean } {
+  if (settings.role === "owner") {
+    return { canDeleteMembers: true, canEditExpiry: true };
+  }
+  const normalized = sessionEmail?.trim().toLowerCase();
+  const matched =
+    (normalized &&
+      settings.staffAccounts.find(
+        (s) =>
+          s.role === "front_desk" &&
+          s.email.trim().toLowerCase() === normalized
+      )) ||
+    settings.staffAccounts.find((s) => s.role === "front_desk");
+
+  if (!matched) {
+    return { canDeleteMembers: false, canEditExpiry: false };
+  }
+  return {
+    canDeleteMembers: matched.canDeleteMembers,
+    canEditExpiry: matched.canEditExpiry,
+  };
+}
+
+export function evaluateMemberCheckIn(
+  member: Member,
+  today: string = getTodayIST(),
+  reminderWindowDays = 3
+): { status: CheckInStatus; note: string } {
+  if (member.frozen) {
+    return { status: "blocked", note: "Membership paused" };
+  }
+  const daysLeft = getDaysLeft(member.expiry_date, today);
+  if (daysLeft < 0) {
+    return {
+      status: "blocked",
+      note: `Expired ${Math.abs(daysLeft)}d ago`,
+    };
+  }
+  if (member.payment_status === "Pending") {
+    return { status: "warning", note: "Payment pending" };
+  }
+  if (daysLeft <= reminderWindowDays) {
+    return {
+      status: "warning",
+      note: daysLeft === 0 ? "Expires today" : `Expiring in ${daysLeft}d`,
+    };
+  }
+  return { status: "allowed", note: `Active · ${daysLeft}d left` };
 }
 
 export function applyDemoPayment(

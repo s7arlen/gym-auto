@@ -10,6 +10,7 @@ import {
   Home,
   LogOut,
   Menu,
+  QrCode,
   RefreshCw,
   Settings,
   ShieldCheck,
@@ -22,6 +23,7 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 
 const NAV_ITEMS = [
   { href: "/", label: "Dashboard", icon: Home, ownerOnly: false },
+  { href: "/check-in", label: "Check-In", icon: QrCode, ownerOnly: false },
   { href: "/members", label: "Members", icon: Users, ownerOnly: false },
   { href: "/register", label: "New Member", icon: UserPlus, ownerOnly: false },
   { href: "/payments", label: "Payments", icon: CreditCard, ownerOnly: false },
@@ -37,6 +39,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     sessionEmail,
     syncing,
     syncError,
+    setAuthSession,
     refreshLiveMembers,
     clearSyncError,
   } = useGymStore();
@@ -59,6 +62,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     setSigningOut(true);
     try {
       await fetch("/api/auth/logout", { method: "POST" });
+      setAuthSession({ email: null });
     } finally {
       setSigningOut(false);
       router.push("/login");
@@ -109,7 +113,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Sidebar (Sticky Glass Rail on Desktop >=901px, Slide-Over Drawer on Mobile) */}
       <aside
         aria-label="Primary Navigation"
-        className={`fixed inset-y-0 left-0 z-[60] flex w-[276px] shrink-0 flex-col border-r border-[var(--glass-border)] bg-[var(--glass-strong)] px-4 py-6 backdrop-blur-xl transition-transform duration-250 ease-out min-[901px]:sticky min-[901px]:top-4 min-[901px]:my-4 min-[901px]:ml-4 min-[901px]:h-[calc(100vh-32px)] min-[901px]:translate-x-0 min-[901px]:rounded-[32px] min-[901px]:border min-[901px]:shadow-[var(--shadow-lg)] ${
+        className={`fixed inset-y-0 left-0 z-[60] flex w-[276px] shrink-0 flex-col border-r border-[var(--glass-border)] bg-[var(--glass-strong)] px-4 py-6 backdrop-blur-xl transition-transform duration-200 ease-out min-[901px]:sticky min-[901px]:top-4 min-[901px]:my-4 min-[901px]:ml-4 min-[901px]:h-[calc(100vh-32px)] min-[901px]:translate-x-0 min-[901px]:rounded-[32px] min-[901px]:border min-[901px]:shadow-[var(--shadow-lg)] min-[901px]:transition-none ${
           drawerOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >

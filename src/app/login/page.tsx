@@ -11,7 +11,7 @@ function LoginPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const nextPath = searchParams.get("next") || "/";
-  const { settings, updateSettings } = useGymStore();
+  const { settings, setAuthSession } = useGymStore();
 
   const [role, setRole] = useState<"owner" | "front_desk">(settings.role);
   const [email, setEmail] = useState(
@@ -21,6 +21,8 @@ function LoginPageContent() {
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const gymName = settings.gymProfile?.name?.trim() || "Zeus Fitness";
 
   const handleRoleSelect = (nextRole: "owner" | "front_desk") => {
     setRole(nextRole);
@@ -35,6 +37,15 @@ function LoginPageContent() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+
+    const matchedStaff = settings.staffAccounts.find(
+      (s) => s.email.trim().toLowerCase() === email.trim().toLowerCase()
+    );
+    if (matchedStaff && !matchedStaff.active) {
+      setError("This staff account is currently disabled by the owner.");
+      return;
+    }
+
     setSubmitting(true);
 
     try {
@@ -45,6 +56,7 @@ function LoginPageContent() {
       });
       const data = (await res.json().catch(() => ({}))) as {
         message?: string;
+        email?: string;
         role?: "owner" | "front_desk";
       };
 
@@ -54,7 +66,10 @@ function LoginPageContent() {
         return;
       }
 
-      updateSettings({ role: data.role ?? role });
+      setAuthSession({
+        email: data.email ?? email.trim(),
+        role: data.role ?? role,
+      });
       const safeNext = nextPath.startsWith("/") ? nextPath : "/";
       router.push(safeNext);
       router.refresh();
@@ -76,7 +91,7 @@ function LoginPageContent() {
                 <Dumbbell className="h-5 w-5" />
               </div>
               <span className="font-display text-[1.35rem] font-bold tracking-[-0.02em] text-[var(--color-text-primary)]">
-                Zeus Fitness
+                {gymName}
               </span>
             </Link>
 
@@ -235,7 +250,7 @@ function LoginPageContent() {
             aria-hidden="true"
             className="ms-auth-visual__name z-10 font-display text-[1.2rem] min-[901px]:text-[clamp(2.1rem,3.7vw,3.5rem)]"
           >
-            ZEUS FITNESS
+            {gymName.toUpperCase()}
           </div>
         </div>
       </section>

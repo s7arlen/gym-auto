@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  DEFAULT_SETTINGS,
   deleteDemoMember,
+  evaluateMemberCheckIn,
   getInitialDemoState,
+  resolveOperatorPermissions,
   updateDemoMember,
 } from "@/lib/gymClient";
 import {
@@ -75,5 +78,33 @@ describe("gymClient edit/delete and auth helpers", () => {
     expect(verified?.email).toBe("owner@zeusfitness.in");
     expect(verified?.role).toBe("owner");
     expect(await verifySessionToken(`${token}tampered`)).toBeNull();
+  });
+
+  it("resolves front desk permissions and evaluates check-in states", () => {
+    const deskPerms = resolveOperatorPermissions(
+      { ...DEFAULT_SETTINGS, role: "front_desk" },
+      "desk@zeusfitness.in"
+    );
+    expect(deskPerms.canDeleteMembers).toBe(false);
+    expect(deskPerms.canEditExpiry).toBe(false);
+
+    const ownerPerms = resolveOperatorPermissions(
+      { ...DEFAULT_SETTINGS, role: "owner" },
+      "owner@zeusfitness.in"
+    );
+    expect(ownerPerms.canDeleteMembers).toBe(true);
+    expect(ownerPerms.canEditExpiry).toBe(true);
+
+    const { members } = getInitialDemoState();
+    const paused = { ...members[0], frozen: true };
+    expect(evaluateMemberCheckIn(paused, "2026-12-25").status).toBe("blocked");
+
+    const activePaid = {
+      ...members[0],
+      frozen: false,
+      payment_status: "Paid" as const,
+      expiry_date: "2027-01-20",
+    };
+    expect(evaluateMemberCheckIn(activePaid, "2026-12-25").status).toBe("allowed");
   });
 });

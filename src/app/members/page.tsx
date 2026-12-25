@@ -36,6 +36,7 @@ function MembersDirectoryContent() {
   const {
     members,
     settings,
+    operatorPermissions,
     hydrated,
     syncing,
     recordPayment,
@@ -372,6 +373,9 @@ function MembersDirectoryContent() {
       <MemberDetailSheet
         member={selectedMember}
         reminderWindowDays={settings.reminderWindowDays}
+        gymName={settings.gymProfile?.name}
+        canDeleteMembers={operatorPermissions.canDeleteMembers}
+        canEditExpiry={operatorPermissions.canEditExpiry}
         onClose={() => setSelectedMemberId(null)}
         onRecordPayment={(m) => {
           setSelectedMemberId(null);
